@@ -7,7 +7,7 @@ export type Peran = Peserta["role"];
 // Status autentikasi menggunakan discriminated union.
 export type StatusAuth =
   | { status: "memeriksa" }
-  | { status: "keluar" }
+  | { status: "keluar"; sesiBerakhir?: boolean }
   | { status: "masuk"; pengguna: Peserta }
   | { status: "galat"; error: ApiError };
 

@@ -14,6 +14,7 @@ interface AuthProviderProps {
 export default function AuthProvider({ children }: AuthProviderProps) {
   const [auth, setAuth] = useState<StatusAuth>({ status: "memeriksa" });
 
+  // Memulihkan sesi ketika aplikasi pertama kali dibuka.
   useEffect(() => {
     let dibatalkan = false;
 
@@ -38,8 +39,11 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     };
   }, []);
 
+  // Menandai sesi berakhir ketika refresh token ditolak.
   useEffect(() => {
-    setSesiBerakhirHandler(() => setAuth({ status: "keluar" }));
+    setSesiBerakhirHandler(() =>
+      setAuth({ status: "keluar", sesiBerakhir: true })
+    );
 
     return () => setSesiBerakhirHandler(null);
   }, []);
