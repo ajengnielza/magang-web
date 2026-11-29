@@ -189,3 +189,26 @@ Pada minggu ini, saya mempelajari penggunaan React Context untuk mengelola data 
 Saya juga mempelajari bahwa status autentikasi tidak cukup jika hanya menggunakan nilai boolean seperti `sudahLogin`. Aplikasi perlu membedakan empat kondisi, yaitu `memeriksa`, `keluar`, `masuk`, dan `galat`. Status `memeriksa` digunakan ketika aplikasi sedang memulihkan sesi saat pertama kali dibuka. Status `galat` digunakan ketika terjadi gangguan server atau jaringan, sedangkan `keluar` menunjukkan bahwa pengguna memang tidak memiliki sesi yang valid.
 
 Selain itu, saya menerapkan `AuthContext`, `AuthProvider`, dan custom hook `useAuth` untuk mengelola autentikasi. Saya juga menggunakan `useMemo` dan `useCallback` untuk menjaga identitas nilai Context agar tidak berubah ketika dependensinya masih sama. Melalui pengujian, saya memahami bagaimana perubahan identitas objek dan fungsi dapat memengaruhi render ulang komponen.
+
+## Pembaruan Minggu 20: Autentikasi dan Hak Akses
+
+Pada minggu ini dilakukan pengembangan sistem autentikasi dan pembatasan hak akses pada aplikasi Jurnal Magang menggunakan React dan TypeScript.
+
+### Aktivitas yang Dikembangkan
+- Menerapkan mekanisme refresh token menggunakan HttpOnly cookie.
+- Mengelola access token di memori aplikasi.
+- Membuat protected route untuk membatasi halaman yang hanya dapat diakses pengguna yang sudah login.
+- Menambahkan validasi tujuan redirect setelah login untuk mencegah open redirect.
+- Menerapkan pembatasan halaman berdasarkan role peserta dan mentor.
+- Menambahkan halaman akses ditolak (403) dan menu Panel Mentor.
+- Menguji pembatasan akses melalui frontend dan API backend.
+
+### Pengujian
+- Refresh sesi berhasil menggunakan cookie.
+- Pengguna yang belum login diarahkan ke halaman login.
+- Peserta yang mengakses halaman mentor diarahkan ke halaman 403.
+- Mentor dapat melihat menu Panel Mentor dan membuka halaman `/mentor/jurnal`.
+- Pemanggilan API mentor menggunakan token peserta menghasilkan respons `403 FORBIDDEN`.
+
+### Pemeriksaan Proyek
+Pemeriksaan TypeScript, ESLint, build, dan kesesuaian tipe API dilakukan untuk memastikan perubahan berjalan sesuai kebutuhan proyek.
