@@ -5,16 +5,6 @@ import { BrowserRouter } from "react-router";
 import "./index.css";
 import App from "./App.tsx";
 import AuthProvider from "./auth/AuthProvider.tsx";
-import { ambilProfil } from "./api/auth";
-
-if (import.meta.env.DEV) {
-  Object.assign(window, {
-    uji5Permintaan: () =>
-      Promise.allSettled(
-        Array.from({ length: 5 }, () => ambilProfil())
-      ),
-  });
-}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -23,5 +13,5 @@ createRoot(document.getElementById("root")!).render(
         <App />
       </AuthProvider>
     </BrowserRouter>
-  </StrictMode>
+  </StrictMode>,
 );

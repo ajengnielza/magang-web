@@ -1,3 +1,4 @@
+
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../auth/useAuth";
 import { cx } from "../../utils/cx";
@@ -24,18 +25,26 @@ export default function LayoutAplikasi() {
           <NavLink to="/jurnal" className={kelasTautan}>
             Jurnal
           </NavLink>
+
           <NavLink to="/profil" className={kelasTautan}>
             Profil
           </NavLink>
+
+          {auth.status === "masuk" && auth.pengguna.role === "mentor" && (
+            <NavLink to="/mentor/jurnal" className={kelasTautan}>
+              Panel Mentor
+            </NavLink>
+          )}
         </nav>
 
         <div>
           {auth.status === "masuk" && (
             <span>{auth.pengguna.nama} </span>
           )}
+
           <Button variant="secondary" size="sm" onClick={tekanKeluar}>
-          Keluar
-        </Button>
+            Keluar
+          </Button>
         </div>
       </header>
 
