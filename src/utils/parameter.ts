@@ -1,3 +1,18 @@
+import type { StatusReview } from "../api/types";
+
+export type FilterStatus = "semua" | StatusReview;
+
+export function bacaFilterStatus(teks: string | null): FilterStatus {
+  if (
+    teks === "belum" ||
+    teks === "disetujui" ||
+    teks === "revisi"
+  ) {
+    return teks;
+  }
+
+  return "semua";
+}
 
 export function bacaBilanganPositif(
   teks: string | null | undefined,

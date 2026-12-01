@@ -1,7 +1,6 @@
 
 import { useState } from "react";
-import type { ReviewJurnal } from "../../types/jurnal";
-import type { Jurnal } from "../../api/types";
+import type { ReviewJurnalRequest, Jurnal } from "../../api/types";
 import { formatTanggal } from "../../utils/format";
 import { adalahUrlHttp } from "../../utils/url";
 import Button from "../ui/Button";
@@ -13,7 +12,7 @@ import { useNavigate } from "react-router";
 interface JurnalCardProps {
   jurnal: Jurnal;
   onHapus?: (id: number) => void;
-  onReview?: (id: number, review: ReviewJurnal) => void;
+  onReview?: (id: number, review: ReviewJurnalRequest) => Promise<void>;
 }
 
 export default function JurnalCard({
@@ -70,7 +69,7 @@ export default function JurnalCard({
 
         {onReview && (
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
             aria-expanded={sedangReview}
             onClick={() => setSedangReview((s) => !s)}
@@ -88,6 +87,7 @@ export default function JurnalCard({
           Buka halaman
         </Button>
 
+        {/* Tombol hapus */}
         {onHapus && !konfirmasiHapus && (
           <Button
             variant="danger"
@@ -130,12 +130,9 @@ export default function JurnalCard({
       {/* Form review mentor */}
       {sedangReview && onReview && (
         <FormReview
-          awal={{
-            statusReview: jurnal.statusReview,
-            catatan: jurnal.catatanMentor ?? "",
-          }}
-          onSimpan={(review) => {
-            onReview(jurnal.id, review);
+          jurnal={jurnal}
+          onSimpan={async (review) => {
+            await onReview(jurnal.id, review);
             setSedangReview(false);
           }}
           onBatal={() => setSedangReview(false)}

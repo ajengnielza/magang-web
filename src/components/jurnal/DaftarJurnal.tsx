@@ -1,12 +1,15 @@
-import type { ReviewJurnal } from "../../types/jurnal";
-import type { Jurnal } from "../../api/types";
+
+import type { ReviewJurnalRequest, Jurnal } from "../../api/types";
 import Alert from "../ui/Alert";
 import JurnalCard from "./JurnalCard";
 
 interface DaftarJurnalProps {
   jurnal: readonly Jurnal[];
   onHapus?: (id: number) => void;
-  onReview?: (id: number, review: ReviewJurnal) => void;
+  onReview?: (
+    id: number,
+    review: ReviewJurnalRequest
+  ) => Promise<void>;
 }
 
 export default function DaftarJurnal({

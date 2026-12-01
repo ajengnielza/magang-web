@@ -1,83 +1,103 @@
 
+import type { ReactNode } from "react";
+import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
+import type { Jurnal } from "../../api/types";
 import type { StatusPermintaan } from "../../hooks/statusPermintaan";
-import type { JurnalListResponse } from "../../api/types";
+import type { HasilJurnal } from "../../hooks/useJurnalSaya";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import DaftarJurnal from "./DaftarJurnal";
-
-type HasilJurnal = {
-  daftar: JurnalListResponse["data"];
-  meta: JurnalListResponse["meta"];
-};
 
 interface HasilDaftarJurnalProps {
   hasil: StatusPermintaan<HasilJurnal>;
   onMuatUlang: () => void;
   onGantiHalaman: (halaman: number) => void;
+  onHapus?: (id: number) => void;
+  pesanKosong?: string;
+  tampilkan?: (daftar: readonly Jurnal[]) => ReactNode;
 }
 
 export default function HasilDaftarJurnal({
   hasil,
   onMuatUlang,
   onGantiHalaman,
+  onHapus,
+  pesanKosong,
+  tampilkan,
 }: HasilDaftarJurnalProps) {
-  if (hasil.status === "memuat") {
-    return <p>Memuat jurnal...</p>;
-  }
+  switch (hasil.status) {
+    case "memuat":
+      return <p role="status">Memuat jurnal...</p>;
 
-  if (hasil.status === "gagal") {
-    return (
-      <>
-        <p role="alert">
-          Gagal memuat jurnal: {hasil.error.message}
-        </p>
-        <Button onClick={onMuatUlang}>Coba lagi</Button>
-      </>
-    );
-  }
+    case "gagal": {
+      const laporan = kodeLaporan(hasil.error);
 
-  const { daftar, meta } = hasil.data;
-
-  if (daftar.length === 0) {
-    return (
-      <>
-        <Alert tipe="info">Halaman ini kosong.</Alert>
-        {meta.page > 1 && (
-          <Button onClick={() => onGantiHalaman(1)}>
-            Ke halaman pertama
+      return (
+        <Alert tipe="bahaya">
+          <p>{pesanUntukPengguna(hasil.error)}</p>
+          {laporan && <p>{laporan}</p>}
+          <Button size="sm" onClick={onMuatUlang}>
+            Coba lagi
           </Button>
-        )}
-      </>
-    );
+        </Alert>
+      );
+    }
+
+    case "berhasil": {
+      const { daftar, meta } = hasil.data;
+
+      if (daftar.length === 0) {
+        if (meta.total === 0) {
+          return <p>{pesanKosong}</p>;
+        }
+
+        return (
+          <>
+            <p>Halaman ini kosong.</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onGantiHalaman(1)}
+            >
+              Ke halaman pertama
+            </Button>
+          </>
+        );
+      }
+
+      return (
+        <>
+          {tampilkan ? (
+            tampilkan(daftar)
+          ) : (
+            <DaftarJurnal jurnal={daftar} onHapus={onHapus} />
+          )}
+
+          <nav aria-label="Halaman">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!meta.hasPrev}
+              onClick={() => onGantiHalaman(meta.page - 1)}
+            >
+              Sebelumnya
+            </Button>
+
+            <span>
+              Halaman {meta.page} dari {meta.totalPages}
+            </span>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!meta.hasNext}
+              onClick={() => onGantiHalaman(meta.page + 1)}
+            >
+              Berikutnya
+            </Button>
+          </nav>
+        </>
+      );
+    }
   }
-
-  return (
-    <>
-      <DaftarJurnal jurnal={daftar} />
-
-      <nav aria-label="Navigasi halaman">
-        <p>
-          Halaman {meta.page} dari {meta.totalPages}
-        </p>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={meta.page <= 1}
-          onClick={() => onGantiHalaman(meta.page - 1)}
-        >
-          Sebelumnya
-        </Button>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={meta.page >= meta.totalPages}
-          onClick={() => onGantiHalaman(meta.page + 1)}
-        >
-          Berikutnya
-        </Button>
-      </nav>
-    </>
-  );
 }

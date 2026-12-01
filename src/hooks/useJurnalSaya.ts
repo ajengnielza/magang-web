@@ -5,7 +5,7 @@ import type { ApiError } from "../api/errors";
 import { ambilJurnalSaya } from "../api/jurnal";
 import type { StatusPermintaan } from "./statusPermintaan";
 
-type HasilJurnal = Awaited<ReturnType<typeof ambilJurnalSaya>>;
+export type HasilJurnal = Awaited<ReturnType<typeof ambilJurnalSaya>>;
 
 type Selesai =
   | { kunci: string; status: "berhasil"; data: HasilJurnal }

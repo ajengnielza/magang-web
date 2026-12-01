@@ -4,6 +4,8 @@ import type {
   JurnalBaru,
   JurnalListResponse,
   JurnalResponse,
+  ReviewJurnalRequest,
+  StatusReview,
 } from "./types";
 
 interface OpsiDaftar {
@@ -12,14 +14,19 @@ interface OpsiDaftar {
   signal?: AbortSignal;
 }
 
-// Mengambil semua jurnal (khusus mentor)
+interface OpsiDaftarMentor extends OpsiDaftar {
+  status?: StatusReview;
+}
+
+// Mengambil semua jurnal khusus mentor dengan pagination dan filter status
 export async function ambilSemuaJurnal({
   halaman,
   batas = 5,
+  status,
   signal,
-}: OpsiDaftar = {}) {
+}: OpsiDaftarMentor = {}) {
   const body = await request<JurnalListResponse>("GET", "/jurnal", {
-    query: { page: halaman, limit: batas },
+    query: { page: halaman, limit: batas, statusReview: status },
     signal,
   });
 
@@ -49,6 +56,15 @@ export async function ambilJurnalSaya({
 // Membuat jurnal baru
 export async function buatJurnal(data: JurnalBaru) {
   const body = await request<JurnalResponse>("POST", "/jurnal", {
+    body: data,
+  });
+
+  return body.data;
+}
+
+// Mengirim hasil review jurnal oleh mentor
+export async function reviewJurnal(id: number, data: ReviewJurnalRequest) {
+  const body = await request<JurnalResponse>("PATCH", `/jurnal/${id}/review`, {
     body: data,
   });
 
