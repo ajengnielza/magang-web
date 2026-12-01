@@ -1,16 +1,16 @@
 
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { ApiError } from "../../api/errors";
+import type { HasilJurnal } from "../../api/jurnal";
 import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
 import type { Jurnal } from "../../api/types";
-import type { StatusPermintaan } from "../../hooks/statusPermintaan";
-import type { HasilJurnal } from "../../hooks/useJurnalSaya";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import DaftarJurnal from "./DaftarJurnal";
 
 interface HasilDaftarJurnalProps {
-  hasil: StatusPermintaan<HasilJurnal>;
-  onMuatUlang: () => void;
+  query: UseQueryResult<HasilJurnal, ApiError>;
   onGantiHalaman: (halaman: number) => void;
   onHapus?: (id: number) => void;
   pesanKosong?: string;
@@ -18,33 +18,34 @@ interface HasilDaftarJurnalProps {
 }
 
 export default function HasilDaftarJurnal({
-  hasil,
-  onMuatUlang,
+  query,
   onGantiHalaman,
   onHapus,
-  pesanKosong,
+  pesanKosong = "Belum ada jurnal. Tulis jurnal pertamamu!",
   tampilkan,
 }: HasilDaftarJurnalProps) {
-  switch (hasil.status) {
-    case "memuat":
+  switch (query.status) {
+    case "pending":
       return <p role="status">Memuat jurnal...</p>;
 
-    case "gagal": {
-      const laporan = kodeLaporan(hasil.error);
+    case "error": {
+      const laporan = kodeLaporan(query.error);
 
       return (
         <Alert tipe="bahaya">
-          <p>{pesanUntukPengguna(hasil.error)}</p>
+          <p>{pesanUntukPengguna(query.error)}</p>
+
           {laporan && <p>{laporan}</p>}
-          <Button size="sm" onClick={onMuatUlang}>
+
+          <Button size="sm" onClick={() => query.refetch()}>
             Coba lagi
           </Button>
         </Alert>
       );
     }
 
-    case "berhasil": {
-      const { daftar, meta } = hasil.data;
+    case "success": {
+      const { daftar, meta } = query.data;
 
       if (daftar.length === 0) {
         if (meta.total === 0) {
@@ -54,6 +55,7 @@ export default function HasilDaftarJurnal({
         return (
           <>
             <p>Halaman ini kosong.</p>
+
             <Button
               size="sm"
               variant="secondary"
@@ -65,8 +67,14 @@ export default function HasilDaftarJurnal({
         );
       }
 
+      const sedangBerpindah = query.isPlaceholderData;
+
       return (
         <>
+          {query.isFetching && (
+            <p role="status">Memperbarui...</p>
+          )}
+
           {tampilkan ? (
             tampilkan(daftar)
           ) : (
@@ -77,20 +85,20 @@ export default function HasilDaftarJurnal({
             <Button
               size="sm"
               variant="secondary"
-              disabled={!meta.hasPrev}
+              disabled={sedangBerpindah || !meta.hasPrev}
               onClick={() => onGantiHalaman(meta.page - 1)}
             >
               Sebelumnya
             </Button>
 
             <span>
-              Halaman {meta.page} dari {meta.totalPages}
+              {" "}Halaman {meta.page} dari {meta.totalPages}{" "}
             </span>
 
             <Button
               size="sm"
               variant="secondary"
-              disabled={!meta.hasNext}
+              disabled={sedangBerpindah || !meta.hasNext}
               onClick={() => onGantiHalaman(meta.page + 1)}
             >
               Berikutnya

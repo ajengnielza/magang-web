@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { buatJurnal } from "../api/jurnal";
 import type { JurnalBaru } from "../api/types";
 import { useJurnalSaya } from "../hooks/useJurnalSaya";
@@ -11,34 +12,40 @@ import DaftarJurnal from "../components/jurnal/DaftarJurnal";
 
 export default function DaftarJurnalPage() {
   const [halaman, setHalaman] = useState(1);
-  const { hasil, muatUlang } = useJurnalSaya(halaman);
+  const queryClient = useQueryClient();
+
+  const query = useJurnalSaya(halaman);
 
   async function tambahJurnal(data: JurnalBaru): Promise<void> {
     await buatJurnal(data);
     setHalaman(1);
-    muatUlang();
+
+    await queryClient.invalidateQueries({
+      queryKey: ["jurnal"],
+    });
   }
 
-  switch (hasil.status) {
-    case "memuat":
+  switch (query.status) {
+    case "pending":
       return <p role="status">Memuat jurnal...</p>;
 
-    case "gagal": {
-      const laporan = kodeLaporan(hasil.error);
+    case "error": {
+      const laporan = kodeLaporan(query.error);
 
       return (
         <Alert tipe="bahaya">
-          <p>{pesanUntukPengguna(hasil.error)}</p>
+          <p>{pesanUntukPengguna(query.error)}</p>
           {laporan && <p>{laporan}</p>}
-          <Button size="sm" onClick={muatUlang}>
+
+          <Button size="sm" onClick={() => query.refetch()}>
             Coba lagi
           </Button>
         </Alert>
       );
     }
 
-    case "berhasil": {
-      const { daftar, meta } = hasil.data;
+    case "success": {
+      const { daftar, meta } = query.data;
 
       return (
         <main>
@@ -56,7 +63,7 @@ export default function DaftarJurnalPage() {
             <Button
               size="sm"
               variant="secondary"
-              disabled={!meta.hasPrev}
+              disabled={query.isPlaceholderData || !meta.hasPrev}
               onClick={() => setHalaman((h) => h - 1)}
             >
               Sebelumnya
@@ -70,7 +77,7 @@ export default function DaftarJurnalPage() {
             <Button
               size="sm"
               variant="secondary"
-              disabled={!meta.hasNext}
+              disabled={query.isPlaceholderData || !meta.hasNext}
               onClick={() => setHalaman((h) => h + 1)}
             >
               Berikutnya

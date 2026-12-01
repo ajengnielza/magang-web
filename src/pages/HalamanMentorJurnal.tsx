@@ -1,4 +1,5 @@
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { reviewJurnal } from "../api/jurnal";
 import type { ReviewJurnalRequest } from "../api/types";
@@ -12,6 +13,7 @@ import { adalahFilterStatus } from "../utils/guard";
 import type { FilterStatus } from "../types/jurnal";
 
 export default function HalamanMentorJurnal() {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
 
   // Membaca dan memvalidasi parameter URL
@@ -23,7 +25,8 @@ export default function HalamanMentorJurnal() {
       ? statusParam
       : "semua";
 
-  const { hasil, muatUlang } = useJurnalMentor(halaman, filter);
+  // Mengambil data menggunakan TanStack Query
+  const query = useJurnalMentor(halaman, filter);
 
   function gantiHalaman(tujuan: number) {
     const baru = new URLSearchParams(params);
@@ -41,12 +44,16 @@ export default function HalamanMentorJurnal() {
     setParams(baru);
   }
 
+  // Review jurnal dan perbarui cache
   async function review(
     id: number,
-    data: ReviewJurnalRequest
+    data: ReviewJurnalRequest,
   ): Promise<void> {
     await reviewJurnal(id, data);
-    muatUlang();
+
+    await queryClient.invalidateQueries({
+      queryKey: ["jurnal"],
+    });
   }
 
   return (
@@ -59,8 +66,7 @@ export default function HalamanMentorJurnal() {
 
       <Kartu judul="Semua jurnal">
         <HasilDaftarJurnal
-          hasil={hasil}
-          onMuatUlang={muatUlang}
+          query={query}
           onGantiHalaman={gantiHalaman}
           pesanKosong={
             filter === "semua"

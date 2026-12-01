@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { buatJurnal } from "../api/jurnal";
 import type { JurnalBaru } from "../api/types";
@@ -10,17 +10,11 @@ import { useJurnalSaya } from "../hooks/useJurnalSaya";
 import { bacaHalaman } from "../utils/parameter";
 
 export default function HalamanJurnal() {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const nilaiHalaman = params.get("halaman");
-  const halaman = bacaHalaman(nilaiHalaman);
 
-  useEffect(() => {
-    if (nilaiHalaman !== null && String(halaman) !== nilaiHalaman) {
-      setParams({ halaman: String(halaman) }, { replace: true });
-    }
-  }, [nilaiHalaman, halaman, setParams]);
-
-  const { hasil, muatUlang } = useJurnalSaya(halaman);
+  const halaman = bacaHalaman(params.get("halaman"));
+  const query = useJurnalSaya(halaman);
 
   function gantiHalaman(tujuan: number) {
     setParams({ halaman: String(tujuan) });
@@ -28,8 +22,12 @@ export default function HalamanJurnal() {
 
   async function tambah(data: JurnalBaru): Promise<void> {
     await buatJurnal(data);
+
     setParams({ halaman: "1" }, { replace: true });
-    muatUlang();
+
+    await queryClient.invalidateQueries({
+      queryKey: ["jurnal"],
+    });
   }
 
   return (
@@ -40,12 +38,10 @@ export default function HalamanJurnal() {
 
       <Kartu judul="Jurnal saya">
         <HasilDaftarJurnal
-          hasil={hasil}
-          onMuatUlang={muatUlang}
+          query={query}
           onGantiHalaman={gantiHalaman}
         />
-      </Kartu> 
-      
+      </Kartu>
     </>
   );
 }
