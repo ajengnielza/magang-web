@@ -1,15 +1,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
+import { kunciJurnal } from "../api/kunci";
 import { reviewJurnal } from "../api/jurnal";
 import type { ReviewJurnalRequest } from "../api/types";
 import BarisJurnalMentor from "../components/jurnal/BarisJurnalMentor";
 import FilterStatusJurnal from "../components/jurnal/FilterStatusJurnal";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
 import Kartu from "../components/ui/Kartu";
-import { useJurnalMentor } from "../hooks/useJurnalMentor";
-import { bacaHalaman } from "../utils/parameter";
+import { useJurnalMentor } from "../hooks/jurnal";
 import { adalahFilterStatus } from "../utils/guard";
+import { bacaHalaman } from "../utils/parameter";
 import type { FilterStatus } from "../types/jurnal";
 
 export default function HalamanMentorJurnal() {
@@ -25,8 +26,11 @@ export default function HalamanMentorJurnal() {
       ? statusParam
       : "semua";
 
-  // Mengambil data menggunakan TanStack Query
-  const query = useJurnalMentor(halaman, filter);
+  // Mengambil data jurnal mentor menggunakan TanStack Query
+  const query = useJurnalMentor({
+    halaman,
+    status: filter,
+  });
 
   function gantiHalaman(tujuan: number) {
     const baru = new URLSearchParams(params);
@@ -52,7 +56,7 @@ export default function HalamanMentorJurnal() {
     await reviewJurnal(id, data);
 
     await queryClient.invalidateQueries({
-      queryKey: ["jurnal"],
+      queryKey: kunciJurnal.semua,
     });
   }
 

@@ -1,5 +1,5 @@
 
-import { useJurnalSaya } from "../../hooks/useJurnalSaya";
+import { useJurnalSaya } from "../../hooks/jurnal";
 
 export default function LencanaJumlahJurnal() {
   const query = useJurnalSaya(1);

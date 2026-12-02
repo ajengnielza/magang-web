@@ -1,53 +1,18 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ambilProfil } from "../api/auth";
-import { keApiError } from "../api/errors";
-import type { ApiError } from "../api/errors";
-import type { StatusPermintaan } from "./statusPermintaan";
+import { kunciProfil } from "../api/kunci";
 
-type HasilProfil = Awaited<ReturnType<typeof ambilProfil>>;
+// Opsi query untuk mengambil profil pengguna
+export const profilOptions = queryOptions({
+  queryKey: kunciProfil.saya,
+  queryFn: ({ signal }) => ambilProfil({ signal }),
 
-type Selesai =
-  | { kunci: number; status: "berhasil"; data: HasilProfil }
-  | { kunci: number; status: "gagal"; error: ApiError };
+  // Data profil dianggap masih segar selama 5 menit
+  staleTime: 5 * 60_000,
+});
 
+// Hook untuk menggunakan data profil
 export function useProfil() {
-  const [versi, setVersi] = useState(0);
-  const [selesai, setSelesai] = useState<Selesai | null>(null);
-
-  useEffect(() => {
-    const pengendali = new AbortController();
-    const kunciPermintaan = versi;
-
-    ambilProfil({ signal: pengendali.signal })
-      .then((data) => {
-        setSelesai({
-          kunci: kunciPermintaan,
-          status: "berhasil",
-          data,
-        });
-      })
-      .catch((err: unknown) => {
-        if (pengendali.signal.aborted) return;
-
-        setSelesai({
-          kunci: kunciPermintaan,
-          status: "gagal",
-          error: keApiError(err),
-        });
-      });
-
-    return () => pengendali.abort();
-  }, [versi]);
-
-  const hasil: StatusPermintaan<HasilProfil> =
-    selesai !== null && selesai.kunci === versi
-      ? selesai
-      : { status: "memuat" };
-
-  const muatUlang = useCallback(() => {
-    setVersi((v) => v + 1);
-  }, []);
-
-  return { hasil, muatUlang };
+  return useQuery(profilOptions);
 }

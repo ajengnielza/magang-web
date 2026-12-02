@@ -1,7 +1,9 @@
 
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import type { ApiError } from "../../api/errors";
 import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
-import { useJurnal } from "../../hooks/useJurnal";
+import type { Jurnal } from "../../api/types";
 import { formatTanggal } from "../../utils/format";
 import { adalahUrlHttp } from "../../utils/url";
 import Alert from "../ui/Alert";
@@ -9,27 +11,26 @@ import Button from "../ui/Button";
 import StatusBadge from "./StatusBadge";
 
 interface DetailJurnalProps {
-  id: number;
+  query: UseQueryResult<Jurnal, ApiError>;
 }
 
-export default function DetailJurnal({ id }: DetailJurnalProps) {
-  const { hasil, muatUlang } = useJurnal(id);
+export default function DetailJurnal({ query }: DetailJurnalProps) {
   const navigate = useNavigate();
 
-  switch (hasil.status) {
-    case "memuat":
+  switch (query.status) {
+    case "pending":
       return <p role="status">Memuat jurnal...</p>;
 
-    case "gagal": {
-      const laporan = kodeLaporan(hasil.error);
+    case "error": {
+      const laporan = kodeLaporan(query.error);
 
       return (
         <Alert tipe="bahaya">
-          <p>{pesanUntukPengguna(hasil.error)}</p>
+          <p>{pesanUntukPengguna(query.error)}</p>
 
           {laporan && <p>{laporan}</p>}
 
-          <Button size="sm" onClick={muatUlang}>
+          <Button size="sm" onClick={() => query.refetch()}>
             Coba lagi
           </Button>{" "}
 
@@ -44,8 +45,8 @@ export default function DetailJurnal({ id }: DetailJurnalProps) {
       );
     }
 
-    case "berhasil": {
-      const j = hasil.data;
+    case "success": {
+      const j = query.data;
 
       const link =
         j.linkCommit !== null && adalahUrlHttp(j.linkCommit)

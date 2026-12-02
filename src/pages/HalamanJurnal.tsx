@@ -6,7 +6,7 @@ import type { JurnalBaru } from "../api/types";
 import FormJurnal from "../components/jurnal/FormJurnal";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
 import Kartu from "../components/ui/Kartu";
-import { useJurnalSaya } from "../hooks/useJurnalSaya";
+import { useJurnalSaya } from "../hooks/jurnal";
 import { bacaHalaman } from "../utils/parameter";
 
 export default function HalamanJurnal() {

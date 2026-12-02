@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { buatJurnal } from "../api/jurnal";
 import type { JurnalBaru } from "../api/types";
-import { useJurnalSaya } from "../hooks/useJurnalSaya";
+import { useJurnalSaya } from "../hooks/jurnal";
 import { kodeLaporan, pesanUntukPengguna } from "../api/pesan";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";

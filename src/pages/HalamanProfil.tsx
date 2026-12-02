@@ -3,9 +3,9 @@ import { useProfil } from "../hooks/useProfil";
 import styles from "./HalamanProfil.module.css";
 
 export default function HalamanProfil() {
-  const { hasil, muatUlang } = useProfil();
+  const query = useProfil();
 
-  if (hasil.status === "memuat") {
+  if (query.status === "pending") {
     return (
       <main className={styles.halaman}>
         <p role="status" className={styles.status}>
@@ -15,13 +15,13 @@ export default function HalamanProfil() {
     );
   }
 
-  if (hasil.status === "gagal") {
+  if (query.status === "error") {
     return (
       <main className={styles.halaman}>
         <section className={styles.kartuError}>
           <h1>Profil</h1>
-          <p role="alert">{hasil.error.message}</p>
-          <button type="button" onClick={muatUlang}>
+          <p role="alert">{query.error.message}</p>
+          <button type="button" onClick={() => query.refetch()}>
             Coba lagi
           </button>
         </section>
@@ -29,7 +29,7 @@ export default function HalamanProfil() {
     );
   }
 
-  const profil = hasil.data;
+  const profil = query.data;
 
   return (
     <main className={styles.halaman}>
