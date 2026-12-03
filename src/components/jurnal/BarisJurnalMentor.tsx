@@ -1,18 +1,16 @@
 
 import { useState } from "react";
-import type { Jurnal, ReviewJurnalRequest } from "../../api/types";
+import type { Jurnal } from "../../api/types";
 import Button from "../ui/Button";
 import FormReview from "./FormReview";
 import JurnalCard from "./JurnalCard";
 
 interface BarisJurnalMentorProps {
   jurnal: Jurnal;
-  onReview: (id: number, review: ReviewJurnalRequest) => Promise<void>;
 }
 
 export default function BarisJurnalMentor({
   jurnal,
-  onReview,
 }: BarisJurnalMentorProps) {
   const [sedangReview, setSedangReview] = useState(false);
 
@@ -26,7 +24,7 @@ export default function BarisJurnalMentor({
         variant="secondary"
         size="sm"
         aria-expanded={sedangReview}
-        onClick={() => setSedangReview((s) => !s)}
+        onClick={() => setSedangReview((sebelumnya) => !sebelumnya)}
       >
         {sedangReview ? "Tutup review" : "Review"}
       </Button>
@@ -34,10 +32,7 @@ export default function BarisJurnalMentor({
       {sedangReview && (
         <FormReview
           jurnal={jurnal}
-          onSimpan={async (review) => {
-            await onReview(jurnal.id, review);
-            setSedangReview(false);
-          }}
+          onSelesai={() => setSedangReview(false)}
           onBatal={() => setSedangReview(false)}
         />
       )}

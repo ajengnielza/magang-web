@@ -1,20 +1,24 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEventHandler, FormEventHandler } from "react";
-import type { JurnalBaru } from "../../api/types";
-import { ApiError, keApiError } from "../../api/errors";
-import { adalahKunci } from "../../utils/form";
+
+import { keApiError } from "../../api/errors";
+import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
+import { useBuatJurnal } from "../../hooks/jurnal";
 import { detailKeErrors } from "../../utils/detailError";
+import { adalahKunci } from "../../utils/form";
 import { validasiFormJurnal } from "../../utils/validasiJurnal";
 import type {
   FormJurnalErrors,
   FormJurnalState,
 } from "../../utils/validasiJurnal";
+
+import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import styles from "./FormJurnal.module.css";
 
 interface FormJurnalProps {
-  onTambah: (data: JurnalBaru) => Promise<void>;
+  onBerhasil?: () => void;
 }
 
 const NILAI_AWAL: FormJurnalState = {
@@ -23,15 +27,22 @@ const NILAI_AWAL: FormJurnalState = {
   linkCommit: "",
 };
 
-export default function FormJurnal({ onTambah }: FormJurnalProps) {
+export default function FormJurnal({ onBerhasil }: FormJurnalProps) {
+  const buat = useBuatJurnal();
+
   const [nilai, setNilai] = useState<FormJurnalState>(NILAI_AWAL);
   const [errors, setErrors] = useState<FormJurnalErrors>({});
-  const [errorUmum, setErrorUmum] = useState<string[]>([]);
-  const [menyimpan, setMenyimpan] = useState(false);
 
   const kegiatanRef = useRef<HTMLTextAreaElement>(null);
   const hambatanRef = useRef<HTMLTextAreaElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
+
+  const menyimpan = buat.isPending;
+
+  const umum =
+    buat.isError && buat.error.kode === "VALIDATION_ERROR"
+      ? detailKeErrors(buat.error.detail).umum
+      : [];
 
   const ubah: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement> = (
     e
@@ -49,59 +60,45 @@ export default function FormJurnal({ onTambah }: FormJurnalProps) {
       ...sebelumnya,
       [name]: undefined,
     }));
-
-    setErrorUmum([]);
   };
+
+  function fokusKeKolomPertamaYangSalah(kolom: FormJurnalErrors) {
+    if (kolom.kegiatan) kegiatanRef.current?.focus();
+    else if (kolom.hambatan) hambatanRef.current?.focus();
+    else if (kolom.linkCommit) linkRef.current?.focus();
+  }
 
   const kirim: FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
 
-    // Validasi data di frontend.
+    if (menyimpan) return;
+
     const hasil = validasiFormJurnal(nilai);
     setErrors(hasil);
-    setErrorUmum([]);
 
     if (Object.keys(hasil).length > 0) {
-      if (hasil.kegiatan) kegiatanRef.current?.focus();
-      else if (hasil.hambatan) hambatanRef.current?.focus();
-      else if (hasil.linkCommit) linkRef.current?.focus();
+      fokusKeKolomPertamaYangSalah(hasil);
       return;
     }
 
-    setMenyimpan(true);
-
     try {
-      await onTambah({
+      await buat.mutateAsync({
         kegiatan: nilai.kegiatan.trim(),
         hambatan: nilai.hambatan.trim() || undefined,
         linkCommit: nilai.linkCommit.trim() || undefined,
       });
 
-      // Kosongkan form hanya jika penyimpanan berhasil.
       setNilai(NILAI_AWAL);
       setErrors({});
-      setErrorUmum([]);
-    } catch (error: unknown) {
-      const apiError = keApiError(error);
+      onBerhasil?.();
+    } catch (err) {
+      const error = keApiError(err);
 
-      if (apiError instanceof ApiError && apiError.status === 422) {
-        const hasilPemetaan = detailKeErrors(apiError.detail);
-
-        setErrors(hasilPemetaan.kolom);
-        setErrorUmum(hasilPemetaan.umum);
-
-        if (hasilPemetaan.kolom.kegiatan) {
-          kegiatanRef.current?.focus();
-        } else if (hasilPemetaan.kolom.hambatan) {
-          hambatanRef.current?.focus();
-        } else if (hasilPemetaan.kolom.linkCommit) {
-          linkRef.current?.focus();
-        }
-      } else {
-        setErrorUmum(["Jurnal gagal disimpan. Silakan coba lagi."]);
+      if (error.kode === "VALIDATION_ERROR") {
+        const { kolom } = detailKeErrors(error.detail);
+        setErrors(kolom);
+        fokusKeKolomPertamaYangSalah(kolom);
       }
-    } finally {
-      setMenyimpan(false);
     }
   };
 
@@ -112,10 +109,10 @@ export default function FormJurnal({ onTambah }: FormJurnalProps) {
           Kegiatan hari ini
         </label>
         <textarea
-          ref={kegiatanRef}
           id="kegiatan"
           name="kegiatan"
           rows={3}
+          ref={kegiatanRef}
           className={styles.input}
           value={nilai.kegiatan}
           onChange={ubah}
@@ -134,10 +131,10 @@ export default function FormJurnal({ onTambah }: FormJurnalProps) {
           Hambatan (opsional)
         </label>
         <textarea
-          ref={hambatanRef}
           id="hambatan"
           name="hambatan"
           rows={2}
+          ref={hambatanRef}
           className={styles.input}
           value={nilai.hambatan}
           onChange={ubah}
@@ -156,9 +153,9 @@ export default function FormJurnal({ onTambah }: FormJurnalProps) {
           Link commit (opsional)
         </label>
         <input
-          ref={linkRef}
           id="linkCommit"
           name="linkCommit"
+          ref={linkRef}
           className={styles.input}
           value={nilai.linkCommit}
           onChange={ubah}
@@ -172,12 +169,20 @@ export default function FormJurnal({ onTambah }: FormJurnalProps) {
         )}
       </div>
 
-      {errorUmum.length > 0 && (
-        <div role="alert" className={styles.error}>
-          {errorUmum.map((pesan, index) => (
-            <p key={`${index}-${pesan}`}>{pesan}</p>
-          ))}
-        </div>
+      {buat.isError && (
+        <Alert tipe="bahaya">
+          <p>{pesanUntukPengguna(buat.error)}</p>
+
+          {umum.length > 0 && (
+            <ul>
+              {umum.map((u, i) => (
+                <li key={`${i}:${u}`}>{u}</li>
+              ))}
+            </ul>
+          )}
+
+          {kodeLaporan(buat.error) && <p>{kodeLaporan(buat.error)}</p>}
+        </Alert>
       )}
 
       <div>

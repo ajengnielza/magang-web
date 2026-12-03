@@ -1,19 +1,16 @@
 
 import {
-  keepPreviousData,
-  queryOptions,
-  skipToken,
-  useQuery,
+  keepPreviousData, queryOptions, skipToken, useMutation, useQuery, useQueryClient,
 } from "@tanstack/react-query";
 
 import {
-  ambilJurnal,
-  ambilJurnalSaya,
-  ambilSemuaJurnal,
+  ambilJurnal, ambilJurnalSaya, ambilSemuaJurnal, buatJurnal,
 } from "../api/jurnal";
-
 import { kunciJurnal } from "../api/kunci";
+import type { JurnalBaru } from "../api/types";
 import type { FilterStatus } from "../utils/parameter";
+import { reviewJurnal } from "../api/jurnal";
+import type { ReviewJurnalRequest } from "../api/types";
 
 // Filter yang digunakan untuk mengambil jurnal mentor
 interface FilterMentor {
@@ -69,4 +66,104 @@ export function useJurnalMentor(filter: FilterMentor) {
 // 6. Hook detail jurnal
 export function useJurnal(id: number | null) {
   return useQuery(jurnalDetailOptions(id));
+}
+
+// 7. Mutation tambah jurnal
+export function useBuatJurnal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: JurnalBaru) => buatJurnal(data),
+
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: kunciJurnal.semua,
+      });
+    },
+  });
+}
+
+export function useReviewJurnal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      review,
+    }: {
+      id: number;
+      review: ReviewJurnalRequest;
+    }) => reviewJurnal(id, review),
+
+    onSuccess: async (_data, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: kunciJurnal.detail(variables.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: kunciJurnal.mentorSemua,
+        }),
+      ]);
+    },
+  });
+}
+
+
+// SOAL 7: Review detail dengan pembaruan optimistis
+export function useReviewDetailOptimistis(id: number) {
+  const queryClient = useQueryClient();
+  const opsi = jurnalDetailOptions(id);
+
+  return useMutation({
+    mutationFn: (review: ReviewJurnalRequest) =>
+      reviewJurnal(id, review),
+
+    onMutate: async (review) => {
+      // 1. Hentikan query yang sedang berjalan
+      await queryClient.cancelQueries({
+        queryKey: opsi.queryKey,
+      });
+
+      // 2. Simpan data lama untuk rollback
+      const sebelumnya = queryClient.getQueryData(opsi.queryKey);
+
+      // 3. Ubah cache sebelum server menjawab
+      queryClient.setQueryData(opsi.queryKey, (lama) =>
+        lama
+          ? {
+              ...lama,
+              statusReview: review.statusReview,
+              catatanMentor:
+                review.statusReview === "belum"
+                  ? null
+                  : review.catatan,
+            }
+          : lama
+      );
+
+      return { sebelumnya };
+    },
+
+    // 4. Jika server gagal, kembalikan data lama
+    onError: (_error, _review, konteks) => {
+      if (konteks) {
+        queryClient.setQueryData(
+          opsi.queryKey,
+          konteks.sebelumnya
+        );
+      }
+    },
+
+    // 5. Sinkronkan kembali dengan data server
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: opsi.queryKey,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: kunciJurnal.mentorSemua,
+        }),
+      ]);
+    },
+  });
 }

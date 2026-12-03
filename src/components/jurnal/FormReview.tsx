@@ -1,10 +1,10 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEventHandler, FormEventHandler } from "react";
-import { keApiError } from "../../api/errors";
-import type { ApiError } from "../../api/errors";
+
 import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
-import type { Jurnal, ReviewJurnalRequest } from "../../api/types";
+import type { Jurnal } from "../../api/types";
+import { useReviewJurnal } from "../../hooks/jurnal";
 import { detailKeErrorsReview } from "../../utils/detailError";
 import {
   adalahStatusReview,
@@ -15,41 +15,43 @@ import type {
   FormReviewErrors,
   FormReviewState,
 } from "../../utils/validasiReview";
+
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import styles from "./FormReview.module.css";
 
-type StatusKirim =
-  | { status: "diam" }
-  | { status: "menyimpan" }
-  | { status: "gagal"; error: ApiError; umum: string[] };
-
 interface FormReviewProps {
   jurnal: Jurnal;
-  onSimpan: (review: ReviewJurnalRequest) => Promise<void>;
+  onSelesai: () => void;
   onBatal: () => void;
 }
 
 export default function FormReview({
   jurnal,
-  onSimpan,
+  onSelesai,
   onBatal,
 }: FormReviewProps) {
+  const review = useReviewJurnal();
+
   const [nilai, setNilai] = useState<FormReviewState>({
     statusReview: jurnal.statusReview,
     catatan: jurnal.catatanMentor ?? "",
   });
 
   const [errors, setErrors] = useState<FormReviewErrors>({});
-  const [status, setStatus] = useState<StatusKirim>({ status: "diam" });
   const catatanRef = useRef<HTMLTextAreaElement>(null);
 
   const idStatus = `status-${jurnal.id}`;
   const idCatatan = `catatan-${jurnal.id}`;
   const idError = `catatan-error-${jurnal.id}`;
 
-  const menyimpan = status.status === "menyimpan";
+  const menyimpan = review.isPending;
   const perluCatatan = nilai.statusReview !== "belum";
+
+  const umum =
+    review.isError && review.error.kode === "VALIDATION_ERROR"
+      ? detailKeErrorsReview(review.error.detail).umum
+      : [];
 
   const ubahStatus: ChangeEventHandler<HTMLSelectElement> = (e) => {
     const pilihan = e.target.value;
@@ -60,13 +62,16 @@ export default function FormReview({
       ...sebelumnya,
       statusReview: pilihan,
     }));
+
     setErrors({});
   };
 
   const ubahCatatan: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
+    const { value } = e.target;
+
     setNilai((sebelumnya) => ({
       ...sebelumnya,
-      catatan: e.target.value,
+      catatan: value,
     }));
 
     setErrors((sebelumnya) => ({
@@ -75,7 +80,7 @@ export default function FormReview({
     }));
   };
 
-  const kirim: FormEventHandler<HTMLFormElement> = async (e) => {
+  const kirim: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
 
     if (menyimpan) return;
@@ -88,27 +93,29 @@ export default function FormReview({
       return;
     }
 
-    setStatus({ status: "menyimpan" });
+    review.mutate(
+      {
+        id: jurnal.id,
+        review: buatReview(nilai),
+      },
+      {
+        onSuccess: () => {
+          onSelesai();
+        },
 
-    try {
-      await onSimpan(buatReview(nilai));
-    } catch (err: unknown) {
-      const error = keApiError(err);
+        onError: (error) => {
+          if (error.kode === "VALIDATION_ERROR") {
+            const { kolom } = detailKeErrorsReview(error.detail);
 
-      if (error.kode === "VALIDATION_ERROR") {
-        const { kolom, umum } = detailKeErrorsReview(error.detail);
+            setErrors(kolom);
 
-        setErrors(kolom);
-
-        if (kolom.catatan) {
-          catatanRef.current?.focus();
-        }
-
-        setStatus({ status: "gagal", error, umum });
-      } else {
-        setStatus({ status: "gagal", error, umum: [] });
+            if (kolom.catatan) {
+              catatanRef.current?.focus();
+            }
+          }
+        },
       }
-    }
+    );
   };
 
   return (
@@ -166,20 +173,20 @@ export default function FormReview({
         </p>
       )}
 
-      {status.status === "gagal" && (
+      {review.isError && (
         <Alert tipe="bahaya">
-          <p>{pesanUntukPengguna(status.error)}</p>
+          <p>{pesanUntukPengguna(review.error)}</p>
 
-          {status.umum.length > 0 && (
+          {umum.length > 0 && (
             <ul>
-              {status.umum.map((pesan, i) => (
+              {umum.map((pesan, i) => (
                 <li key={`${i}:${pesan}`}>{pesan}</li>
               ))}
             </ul>
           )}
 
-          {kodeLaporan(status.error) && (
-            <p>{kodeLaporan(status.error)}</p>
+          {kodeLaporan(review.error) && (
+            <p>{kodeLaporan(review.error)}</p>
           )}
         </Alert>
       )}

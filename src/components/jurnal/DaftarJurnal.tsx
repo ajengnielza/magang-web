@@ -1,21 +1,16 @@
 
-import type { ReviewJurnalRequest, Jurnal } from "../../api/types";
+import type { Jurnal } from "../../api/types";
 import Alert from "../ui/Alert";
 import JurnalCard from "./JurnalCard";
 
 interface DaftarJurnalProps {
   jurnal: readonly Jurnal[];
   onHapus?: (id: number) => void;
-  onReview?: (
-    id: number,
-    review: ReviewJurnalRequest
-  ) => Promise<void>;
 }
 
 export default function DaftarJurnal({
   jurnal,
   onHapus,
-  onReview,
 }: DaftarJurnalProps) {
   if (jurnal.length === 0) {
     return <Alert tipe="info">Belum ada jurnal.</Alert>;
@@ -34,7 +29,6 @@ export default function DaftarJurnal({
           key={j.id}
           jurnal={j}
           onHapus={onHapus}
-          onReview={onReview}
         />
       ))}
     </section>

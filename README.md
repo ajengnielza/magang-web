@@ -603,6 +603,17 @@ Saya juga memahami bahwa keduanya bisa memiliki kondisi yang berbeda. Contohnya,
 
 Selain itu, saya belajar bahwa menyimpan salinan data dari server ke `useState` dapat menimbulkan dua sumber data yang berbeda. Salinan tersebut bisa tidak sesuai dengan data terbaru dan harus diperbarui secara manual. Dengan TanStack Query, pengelolaan server state menjadi lebih teratur karena data disimpan dalam cache dan dapat digunakan oleh beberapa komponen tanpa harus melakukan permintaan API berulang kali.
 
+## Refleksi Minggu 21: Query vs Mutation
+
+Query membaca data: berjalan otomatis, hasilnya di-cache, dan boleh diulang kapan saja. Mutation mengubah data:
+hanya berjalan saat dipanggil, tidak di-cache, dan tidak diulang otomatis. Menambah jurnal tidak boleh diulang
+diam-diam karena permintaan pertama bisa saja sudah diproses server sementara jawabannya hilang di jaringan,
+sehingga pengulangan menghasilkan dua jurnal. Mengambil daftar boleh diulang karena hasilnya tidak mengubah
+apa pun. Pembaruan optimistis berbahaya untuk aksi yang sering ditolak server atau berakibat serius
+(validasi rumit, pembayaran): pengguna melihat keberhasilan palsu lalu tiba-tiba rollback. Ia cocok hanya untuk
+aksi yang hampir selalu berhasil dan sepele dibatalkan, dan wajib punya rollback serta sinkronisasi akhir
+dengan server (onSettled).
+
 ## Penutup
 
 Pada akhir Minggu 20, aplikasi Jurnal Magang telah dikembangkan dengan integrasi REST API, autentikasi menggunakan access token dan refresh token, pemulihan sesi, pembatasan hak akses berdasarkan role, pengelolaan jurnal, serta panel mentor untuk melakukan review.

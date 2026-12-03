@@ -1,9 +1,5 @@
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { kunciJurnal } from "../api/kunci";
-import { reviewJurnal } from "../api/jurnal";
-import type { ReviewJurnalRequest } from "../api/types";
 import BarisJurnalMentor from "../components/jurnal/BarisJurnalMentor";
 import FilterStatusJurnal from "../components/jurnal/FilterStatusJurnal";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
@@ -14,10 +10,8 @@ import { bacaHalaman } from "../utils/parameter";
 import type { FilterStatus } from "../types/jurnal";
 
 export default function HalamanMentorJurnal() {
-  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
 
-  // Membaca dan memvalidasi parameter URL
   const halaman = bacaHalaman(params.get("halaman"));
   const statusParam = params.get("status");
 
@@ -26,7 +20,6 @@ export default function HalamanMentorJurnal() {
       ? statusParam
       : "semua";
 
-  // Mengambil data jurnal mentor menggunakan TanStack Query
   const query = useJurnalMentor({
     halaman,
     status: filter,
@@ -48,18 +41,6 @@ export default function HalamanMentorJurnal() {
     setParams(baru);
   }
 
-  // Review jurnal dan perbarui cache
-  async function review(
-    id: number,
-    data: ReviewJurnalRequest,
-  ): Promise<void> {
-    await reviewJurnal(id, data);
-
-    await queryClient.invalidateQueries({
-      queryKey: kunciJurnal.semua,
-    });
-  }
-
   return (
     <>
       <h1>Panel Mentor</h1>
@@ -79,15 +60,12 @@ export default function HalamanMentorJurnal() {
           }
           tampilkan={(daftar) =>
             daftar.map((j) => (
-              <BarisJurnalMentor
-                key={j.id}
-                jurnal={j}
-                onReview={review}
-              />
+              <BarisJurnalMentor key={j.id} jurnal={j} />
             ))
           }
         />
       </Kartu>
+
     </>
   );
 }

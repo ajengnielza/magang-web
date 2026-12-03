@@ -1,28 +1,23 @@
 
 import { useState } from "react";
-import type { ReviewJurnalRequest, Jurnal } from "../../api/types";
 import { formatTanggal } from "../../utils/format";
 import { adalahUrlHttp } from "../../utils/url";
 import Button from "../ui/Button";
-import FormReview from "./FormReview";
 import styles from "./JurnalCard.module.css";
 import StatusBadge from "./StatusBadge";
 import { useNavigate } from "react-router";
+import type { Jurnal } from "../../api/types";
 
 interface JurnalCardProps {
   jurnal: Jurnal;
   onHapus?: (id: number) => void;
-  onReview?: (id: number, review: ReviewJurnalRequest) => Promise<void>;
 }
 
 export default function JurnalCard({
   jurnal,
   onHapus,
-  onReview,
 }: JurnalCardProps) {
-  // State lokal untuk detail, review, dan konfirmasi hapus
   const [terbuka, setTerbuka] = useState(false);
-  const [sedangReview, setSedangReview] = useState(false);
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
 
   const jumlahLampiran = jurnal.lampiran?.length ?? 0;
@@ -32,7 +27,6 @@ export default function JurnalCard({
       ? jurnal.linkCommit
       : null;
 
-  // Data turunan, bukan state
   const adaDetail =
     Boolean(jurnal.hambatan) ||
     Boolean(jurnal.catatanMentor) ||
@@ -67,18 +61,6 @@ export default function JurnalCard({
           </Button>
         )}
 
-        {onReview && (
-          <Button
-            variant="primary"
-            size="sm"
-            aria-expanded={sedangReview}
-            onClick={() => setSedangReview((s) => !s)}
-          >
-            {sedangReview ? "Tutup review" : "Review"}
-          </Button>
-        )}
-
-        {/* Tautan ke halaman detail jurnal */}
         <Button
           variant="secondary"
           size="sm"
@@ -87,7 +69,6 @@ export default function JurnalCard({
           Buka halaman
         </Button>
 
-        {/* Tombol hapus */}
         {onHapus && !konfirmasiHapus && (
           <Button
             variant="danger"
@@ -99,7 +80,6 @@ export default function JurnalCard({
         )}
       </div>
 
-      {/* Konfirmasi hapus dua langkah */}
       {onHapus && konfirmasiHapus && (
         <div
           className={styles.konfirmasi}
@@ -127,19 +107,6 @@ export default function JurnalCard({
         </div>
       )}
 
-      {/* Form review mentor */}
-      {sedangReview && onReview && (
-        <FormReview
-          jurnal={jurnal}
-          onSimpan={async (review) => {
-            await onReview(jurnal.id, review);
-            setSedangReview(false);
-          }}
-          onBatal={() => setSedangReview(false)}
-        />
-      )}
-
-      {/* Detail jurnal */}
       {detailTampil && (
         <div className={styles.detail}>
           {jurnal.hambatan && <p>Hambatan: {jurnal.hambatan}</p>}
