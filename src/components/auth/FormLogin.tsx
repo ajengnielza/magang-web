@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { keApiError } from "../../api/errors";
@@ -14,6 +13,8 @@ type StatusLogin =
   | { status: "gagal"; error: ApiError };
 
 export default function FormLogin() {
+  console.log("render FormLogin");
+
   const { masuk } = useAuth();
 
   const [email, setEmail] = useState("");

@@ -1,24 +1,17 @@
 
-import { useRef, useState } from "react";
-import type { ChangeEventHandler, FormEventHandler } from "react";
-
-import { kodeLaporan, pesanUntukPengguna } from "../../api/pesan";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
+import { keApiError } from "../../api/errors";
 import type { Jurnal } from "../../api/types";
 import { useReviewJurnal } from "../../hooks/jurnal";
-import { detailKeErrorsReview } from "../../utils/detailError";
-import {
-  adalahStatusReview,
-  buatReview,
-  validasiFormReview,
-} from "../../utils/validasiReview";
-import type {
-  FormReviewErrors,
-  FormReviewState,
-} from "../../utils/validasiReview";
-
+import { keBodyReview, skemaFormReview } from "../../schema/review";
+import type { NilaiFormReview } from "../../schema/review";
+import { terapkanErrorServer } from "../../utils/errorForm";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import styles from "./FormReview.module.css";
+
+const KOLOM = ["statusReview", "catatan"] as const;
 
 interface FormReviewProps {
   jurnal: Jurnal;
@@ -33,93 +26,50 @@ export default function FormReview({
 }: FormReviewProps) {
   const review = useReviewJurnal();
 
-  const [nilai, setNilai] = useState<FormReviewState>({
-    statusReview: jurnal.statusReview,
-    catatan: jurnal.catatanMentor ?? "",
+  const {
+    register,
+    handleSubmit,
+    setError,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm<NilaiFormReview>({
+    resolver: zodResolver(skemaFormReview),
+    defaultValues: {
+      statusReview: jurnal.statusReview,
+      catatan: jurnal.catatanMentor ?? "",
+    },
   });
 
-  const [errors, setErrors] = useState<FormReviewErrors>({});
-  const catatanRef = useRef<HTMLTextAreaElement>(null);
+  const status = useWatch({ control, name: "statusReview" });
+  const perluCatatan = status !== "belum";
 
   const idStatus = `status-${jurnal.id}`;
   const idCatatan = `catatan-${jurnal.id}`;
   const idError = `catatan-error-${jurnal.id}`;
 
-  const menyimpan = review.isPending;
-  const perluCatatan = nilai.statusReview !== "belum";
+  const kirim = handleSubmit(async (nilai) => {
+    if (review.isPending) return;
 
-  const umum =
-    review.isError && review.error.kode === "VALIDATION_ERROR"
-      ? detailKeErrorsReview(review.error.detail).umum
-      : [];
-
-  const ubahStatus: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    const pilihan = e.target.value;
-
-    if (!adalahStatusReview(pilihan)) return;
-
-    setNilai((sebelumnya) => ({
-      ...sebelumnya,
-      statusReview: pilihan,
-    }));
-
-    setErrors({});
-  };
-
-  const ubahCatatan: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
-    const { value } = e.target;
-
-    setNilai((sebelumnya) => ({
-      ...sebelumnya,
-      catatan: value,
-    }));
-
-    setErrors((sebelumnya) => ({
-      ...sebelumnya,
-      catatan: undefined,
-    }));
-  };
-
-  const kirim: FormEventHandler<HTMLFormElement> = (e) => {
-    e.preventDefault();
-
-    if (menyimpan) return;
-
-    const hasil = validasiFormReview(nilai);
-    setErrors(hasil);
-
-    if (Object.keys(hasil).length > 0) {
-      catatanRef.current?.focus();
-      return;
-    }
-
-    review.mutate(
-      {
+    try {
+      await review.mutateAsync({
         id: jurnal.id,
-        review: buatReview(nilai),
-      },
-      {
-        onSuccess: () => {
-          onSelesai();
-        },
+        review: keBodyReview(nilai),
+      });
 
-        onError: (error) => {
-          if (error.kode === "VALIDATION_ERROR") {
-            const { kolom } = detailKeErrorsReview(error.detail);
-
-            setErrors(kolom);
-
-            if (kolom.catatan) {
-              catatanRef.current?.focus();
-            }
-          }
-        },
-      }
-    );
-  };
+      onSelesai();
+    } catch (err) {
+      terapkanErrorServer(keApiError(err), setError, KOLOM);
+    }
+  });
 
   return (
     <form className={styles.form} onSubmit={kirim} noValidate>
+      {errors.root?.server && (
+        <Alert tipe="bahaya">
+          <p>{errors.root.server.message}</p>
+        </Alert>
+      )}
+
       <div className={styles.kolom}>
         <label className={styles.label} htmlFor={idStatus}>
           Status review
@@ -128,19 +78,12 @@ export default function FormReview({
         <select
           id={idStatus}
           className={styles.input}
-          value={nilai.statusReview}
-          onChange={ubahStatus}
+          {...register("statusReview")}
         >
           <option value="belum">Belum direview</option>
           <option value="disetujui">Disetujui</option>
           <option value="revisi">Perlu revisi</option>
         </select>
-
-        {errors.statusReview && (
-          <p role="alert" className={styles.error}>
-            {errors.statusReview}
-          </p>
-        )}
       </div>
 
       {perluCatatan ? (
@@ -151,18 +94,16 @@ export default function FormReview({
 
           <textarea
             id={idCatatan}
-            ref={catatanRef}
             rows={3}
             className={styles.input}
-            value={nilai.catatan}
-            onChange={ubahCatatan}
             aria-invalid={errors.catatan ? true : undefined}
             aria-describedby={errors.catatan ? idError : undefined}
+            {...register("catatan")}
           />
 
           {errors.catatan && (
             <p id={idError} role="alert" className={styles.error}>
-              {errors.catatan}
+              {errors.catatan.message}
             </p>
           )}
         </div>
@@ -173,34 +114,21 @@ export default function FormReview({
         </p>
       )}
 
-      {review.isError && (
-        <Alert tipe="bahaya">
-          <p>{pesanUntukPengguna(review.error)}</p>
-
-          {umum.length > 0 && (
-            <ul>
-              {umum.map((pesan, i) => (
-                <li key={`${i}:${pesan}`}>{pesan}</li>
-              ))}
-            </ul>
-          )}
-
-          {kodeLaporan(review.error) && (
-            <p>{kodeLaporan(review.error)}</p>
-          )}
-        </Alert>
-      )}
-
       <div className={styles.aksi}>
-        <Button type="submit" size="sm" disabled={menyimpan}>
-          {menyimpan ? "Menyimpan..." : "Simpan review"}
+        <Button
+          type="submit"
+          size="sm"
+          disabled={isSubmitting || review.isPending}
+        >
+          {isSubmitting || review.isPending
+            ? "Menyimpan..."
+            : "Simpan review"}
         </Button>
 
         <Button
-          type="button"
           variant="secondary"
           size="sm"
-          disabled={menyimpan}
+          disabled={isSubmitting || review.isPending}
           onClick={onBatal}
         >
           Batal

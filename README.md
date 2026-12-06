@@ -614,6 +614,16 @@ apa pun. Pembaruan optimistis berbahaya untuk aksi yang sering ditolak server at
 aksi yang hampir selalu berhasil dan sepele dibatalkan, dan wajib punya rollback serta sinkronisasi akhir
 dengan server (onSettled).
 
+## Refleksi Minggu 21: Validasi Klien vs Server
+
+Validasi di klien hanya kenyamanan: ia menghemat satu permintaan untuk kesalahan sederhana dan memberi tahu
+pengguna lebih cepat, tetapi pengguna bisa melewati form (curl, DevTools) dan aturan klien dan server bisa
+menyimpang. Server tetap penentu akhir. Contoh aturan yang hanya server yang bisa memeriksa: email sudah
+terdaftar, atau hak akses pengguna (403). Di aplikasi saya, link commit `http://localhost:3000/x` lolos skema
+Zod tetapi ditolak server (kalau terbukti di SOAL 3); respons 422 itu dipetakan ke kolom linkCommit lewat
+terapkanErrorServer, sedangkan error yang tidak punya kolom (mis. lampiran) dan kegagalan jaringan tampil
+sebagai pesan umum di atas form dengan kode laporan, dan isian pengguna tidak dihapus.
+
 ## Penutup
 
 Pada akhir Minggu 20, aplikasi Jurnal Magang telah dikembangkan dengan integrasi REST API, autentikasi menggunakan access token dan refresh token, pemulihan sesi, pembatasan hak akses berdasarkan role, pengelolaan jurnal, serta panel mentor untuk melakukan review.
