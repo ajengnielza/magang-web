@@ -1,3 +1,20 @@
+
+@import "tailwindcss";
+
+/* Token warna aplikasi untuk utilitas Tailwind */
+@theme {
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-50: #eff6ff;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-success: #16a34a;
+  --font-sans: system-ui, sans-serif;
+}
+
+/* Mode gelap dikendalikan kelas dark pada elemen html */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --warna-utama: #2563eb;
   --warna-bahaya: #dc2626;
@@ -33,4 +50,24 @@ main {
 :focus-visible {
   outline: 3px solid #111827;
   outline-offset: 3px;
+}
+
+
+/* Gaya dasar sementara agar halaman yang belum dimigrasi tetap terbaca */
+@layer base {
+  h1 {
+    @apply mb-4 text-2xl font-bold;
+  }
+
+  h2 {
+    @apply mb-3 text-xl font-semibold;
+  }
+
+  ul {
+    @apply list-disc pl-6;
+  }
+
+  a {
+    @apply text-brand underline;
+  }
 }

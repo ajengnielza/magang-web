@@ -1,12 +1,12 @@
 
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../auth/useAuth";
-import { cx } from "../../utils/cx";
+import { cn } from "../../utils/cn";
 import Button from "../ui/Button";
 import styles from "./LayoutAplikasi.module.css";
 
 function kelasTautan({ isActive }: { isActive: boolean }): string {
-  return cx(styles.tautan, isActive && styles.aktif);
+  return cn(styles.tautan, isActive && styles.aktif);
 }
 
 export default function LayoutAplikasi() {

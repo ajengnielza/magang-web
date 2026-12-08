@@ -1,11 +1,12 @@
 
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { hapusJurnal } from "../api/jurnal";
 import { kunciJurnal } from "../api/kunci";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
+import Button from "../components/ui/Button";
 import Kartu from "../components/ui/Kartu";
 import {
   jurnalSayaOptions,
@@ -16,6 +17,7 @@ import { bacaHalaman } from "../utils/parameter";
 export default function HalamanJurnal() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const halaman = bacaHalaman(params.get("halaman"));
   const query = useJurnalSaya(halaman);
@@ -49,9 +51,9 @@ export default function HalamanJurnal() {
     <>
       <h1>Jurnal saya</h1>
 
-      <p>
-        <Link to="/jurnal/baru">Tulis jurnal baru</Link>
-      </p>
+      <Button onClick={() => navigate("/jurnal/baru")}>
+        Tulis jurnal baru
+      </Button>
 
       <Kartu judul="Daftar jurnal">
         <HasilDaftarJurnal

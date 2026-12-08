@@ -1,17 +1,17 @@
-
 import type { MouseEvent } from "react";
-import Alert, { type AlertTipe } from "../components/ui/Alert";
+import Alert from "../components/ui/Alert";
 import Badge, { type BadgeVariasi } from "../components/ui/Badge";
-import Button, {
-  type ButtonSize,
-  type ButtonVariant,
-} from "../components/ui/Button";
+import Button from "../components/ui/Button";
 import Kartu from "../components/ui/Kartu";
 import StatusBadge from "../components/jurnal/StatusBadge";
 import styles from "./GaleriKomponen.module.css";
 import type { StatusReview } from "../api/types";
 import JurnalCard from "../components/jurnal/JurnalCard";
 import { jurnalTiruan } from "../data/jurnalTiruan";
+
+type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonSize = "md" | "sm";
+type AlertTipe = "info" | "sukses" | "bahaya";
 
 const varianTombol: ButtonVariant[] = [
   "primary",
@@ -26,7 +26,6 @@ const tipeAlert: AlertTipe[] = [
   "sukses",
   "bahaya",
 ];
-
 const varianBadge: BadgeVariasi[] = [
   "netral",
   "sukses",
