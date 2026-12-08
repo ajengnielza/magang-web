@@ -22,6 +22,10 @@ Aplikasi menyediakan autentikasi berbasis access token dan refresh token, pengel
 14. Pengujian
 15. Temuan Integrasi Minggu 20
 16. Catatan Pembelajaran
+17. Arsitektur Data (TanStack Query)
+18. Aturan Validasi di Tiga Tempat
+19. Jawaban dan Refleksi Minggu 21
+20. Penutup
 
 ---
 
@@ -56,7 +60,7 @@ Aplikasi menyediakan autentikasi berbasis access token dan refresh token, pengel
 - Menyimpan filter dan halaman pada URL.
 - Memberikan review dengan status belum direview, disetujui, atau revisi.
 - Memvalidasi catatan mentor sebelum dikirim.
-- Memuat ulang daftar jurnal setelah review berhasil.
+- Memuat ulang data setelah review berhasil.
 
 ### Fitur Pendukung
 - Protected route berdasarkan autentikasi dan role.
@@ -77,6 +81,9 @@ Aplikasi menyediakan autentikasi berbasis access token dan refresh token, pengel
 | Vite 8 | Development server dan build |
 | React Router | Routing dan navigasi |
 | CSS Modules | Pengelolaan styling komponen |
+| TanStack Query | Pengelolaan server state dan cache |
+| React Hook Form | Pengelolaan formulir |
+| Zod | Validasi data |
 | REST API | Komunikasi frontend dan backend |
 | Node.js | Runtime backend |
 | Express | Framework backend |
@@ -88,7 +95,6 @@ Aplikasi menyediakan autentikasi berbasis access token dan refresh token, pengel
 ## 3. Cara Menjalankan
 
 ### Prasyarat
-
 - Node.js
 - npm
 - Repository backend API Magang
@@ -284,6 +290,7 @@ Aplikasi menggunakan protected route untuk membatasi akses berdasarkan status au
 |---|---|---|
 | `/login` | Halaman login | Pengguna belum login |
 | `/jurnal` | Daftar jurnal peserta | Peserta |
+| `/jurnal/baru` | Form jurnal baru | Peserta |
 | `/jurnal/:id` | Detail jurnal | Pengguna sesuai aturan kepemilikan |
 | `/profil` | Profil pengguna | Pengguna yang sudah login |
 | `/mentor/jurnal` | Panel mentor | Mentor |
@@ -337,6 +344,21 @@ Setiap jurnal dapat menampilkan:
 
 Daftar jurnal menggunakan pagination dari server. Data tidak dibuat secara statis di frontend, melainkan diambil dari API.
 
+### Form Jurnal Baru
+
+Form jurnal baru menggunakan React Hook Form dan Zod untuk mengelola input dan validasi.
+
+Halaman `/jurnal/baru` dibuat terpisah dari halaman daftar jurnal agar pengguna dapat membuka halaman formulir secara langsung dan kembali ke daftar jurnal setelah penyimpanan berhasil.
+
+Setelah jurnal berhasil dibuat:
+
+1. Mutation mengirim data ke backend.
+2. Query jurnal yang berkaitan ditandai sebagai stale.
+3. Halaman pertama jurnal milik peserta diperbarui.
+4. Pengguna kembali ke daftar jurnal.
+
+Jika penyimpanan gagal, isian formulir tetap dipertahankan agar pengguna tidak perlu mengulang seluruh input.
+
 ---
 
 ## 10. Panel Mentor dan Review
@@ -388,7 +410,7 @@ Apabila validasi gagal, aplikasi menampilkan pesan pada formulir dan tidak mengi
 4. Mentor mengisi catatan apabila statusnya disetujui atau revisi.
 5. Frontend melakukan validasi.
 6. Data dikirim ke endpoint review.
-7. Jika berhasil, daftar jurnal dimuat ulang dari server.
+7. Jika berhasil, daftar jurnal dan detail yang berkaitan diperbarui melalui invalidasi query.
 
 Server tetap menjadi sumber kebenaran data. Karena itu, perubahan status jurnal mengikuti respons terbaru dari API.
 
@@ -410,6 +432,16 @@ Beberapa kondisi yang ditangani:
 
 Pesan error teknis tidak langsung ditampilkan kepada pengguna. Aplikasi menggunakan utilitas pemetaan pesan agar informasi yang ditampilkan lebih ramah.
 
+### Penanganan Error Form
+
+Error validasi dari server dengan status 422 dipetakan ke kolom formulir melalui `terapkanErrorServer`.
+
+- Error dengan nama field yang dikenal ditampilkan di bawah kolom terkait.
+- Field yang tidak dikenal, misalnya `lampiran.0.url`, diarahkan ke pesan umum.
+- Error jaringan, 403, dan 500 ditampilkan melalui `errors.root.server`.
+- Pesan umum dapat disertai kode laporan untuk membantu penelusuran masalah.
+- Isian formulir tidak dihapus ketika request gagal.
+
 ---
 
 ## 12. Peta Kode Error ke Perilaku
@@ -423,6 +455,7 @@ Pesan error teknis tidak langsung ditampilkan kepada pengguna. Aplikasi mengguna
 | `429` | Menampilkan pesan pembatasan permintaan |
 | `NETWORK_ERROR` | Menampilkan pesan gangguan koneksi |
 | `BAD_RESPONSE` | Menampilkan pesan kesalahan respons server |
+| `INTERNAL_ERROR` | Menampilkan pesan kesalahan server dan menyediakan tindakan mencoba kembali |
 
 ---
 
@@ -450,6 +483,10 @@ Pesan error teknis tidak langsung ditampilkan kepada pengguna. Aplikasi mengguna
 
 11. **Penanganan request.** AbortController digunakan ketika request perlu dibatalkan, misalnya ketika komponen tidak lagi membutuhkan hasilnya.
 
+12. **Server state dikelola TanStack Query.** Data dari server disimpan di cache query, bukan disalin ke `useState`.
+
+13. **Query key terpusat.** Kunci query didefinisikan di satu tempat agar penggunaan query, prefetch, invalidasi, dan pembaruan optimistis konsisten.
+
 ---
 
 ## 14. Pengujian
@@ -472,33 +509,45 @@ Pengujian akhir dilakukan untuk memastikan integrasi frontend dan backend berjal
 | 10 | Panel mentor | Login sebagai mentor | Daftar jurnal dan pagination tampil |
 | 11 | Filter | Memilih status review | URL mengikuti filter yang dipilih |
 | 12 | Review | Menyimpan review dengan catatan tidak valid | Validasi ditampilkan dan request tidak dikirim |
-| 13 | Review berhasil | Menyimpan catatan valid | Data tersimpan dan daftar dimuat ulang |
+| 13 | Review berhasil | Menyimpan catatan valid | Data tersimpan dan daftar diperbarui |
 | 14 | Review belum direview | Memilih status belum direview | Catatan dikosongkan |
 | 15 | Error review | Server dimatikan saat menyimpan | Pesan error ditampilkan dan tombol kembali aktif |
 | 16 | FORBIDDEN | Peserta mengakses endpoint mentor | Backend mengembalikan 403 |
 | 17 | Role peserta | Peserta membuka `/mentor/jurnal` | Dialihkan ke halaman 403 |
 
-### Status Pengujian Minggu 20
+### Pengujian Minggu 21: TanStack Query
 
-Berdasarkan pengujian yang telah dilakukan selama pengembangan:
+| No. | Pengujian | Hasil |
+|---|---|---|
+| 1 | Pagination tanpa layar berkedip | Berhasil |
+| 2 | Prefetch halaman berikutnya | Berhasil, request halaman berikutnya muncul di Network |
+| 3 | Empty state peserta tanpa jurnal | Berhasil |
+| 4 | Backend tidak tersedia dan tombol Coba lagi | Berhasil setelah backend dinyalakan kembali |
+| 5 | Menyimpan jurnal baru | Berhasil dan jurnal muncul pada daftar |
+| 6 | Error 422 dipetakan ke field formulir | Berhasil |
+| 7 | `/jurnal/abc` menampilkan halaman 404 | Berhasil |
+| 8 | Detail jurnal tidak ditemukan | Berhasil, pesan NOT_FOUND ditampilkan |
+| 9 | Akses jurnal milik peserta lain | Berhasil ditolak dengan FORBIDDEN |
+| 10 | Filter dan pagination mentor | Berhasil, parameter URL bertahan setelah reload |
+| 11 | Review tanpa catatan wajib | Berhasil ditolak oleh validasi frontend |
+| 12 | Review dengan catatan valid | Berhasil |
+| 13 | Data daftar dan detail setelah review | Berhasil diperbarui |
+| 14 | Cache setelah logout | Berhasil dikosongkan |
+| 15 | Retry error 403 | Satu request, tidak diulang |
+| 16 | Retry error 500 | Tiga request: satu request awal dan dua retry |
+| 17 | staleTime 30 detik | Data diambil kembali setelah stale ketika pengguna kembali ke tab |
+| 18 | Centralized Query Keys | Tidak ditemukan query key array yang ditulis langsung |
+| 19 | Audit useEffect | Tidak ditemukan fetching data halaman yang menggunakan useEffect |
 
-**Sudah diperiksa:**
-- Seluruh rute utama yang dicantumkan pada pengujian routing dapat dibuka sesuai hasil pemeriksaan pengguna.
-- Pemeriksaan TypeScript menggunakan `npx tsc -b` telah berhasil tanpa error setelah penyesuaian tipe `ReviewJurnalRequest`, `JurnalCard`, dan `DaftarJurnal`.
+### Catatan Subtes yang Belum Dikonfirmasi
 
-**Masih memerlukan konfirmasi pengujian:**
-- Seluruh skenario login dan rate limit.
-- Pemulihan sesi setelah reload.
-- Refresh token setelah 10 detik dan kondisi cookie dihapus.
-- Logout dan perilaku tombol Back.
-- Redirect setelah login.
-- Kelengkapan data profil.
-- Filter dan pagination mentor.
-- Seluruh skenario penyimpanan review.
-- Penanganan error saat server mati.
-- Pengujian FORBIDDEN dari backend.
+Beberapa pengujian masih perlu konfirmasi lebih lanjut:
 
-**Catatan tampilan:** Halaman Panel Mentor dan Profil masih memerlukan penyempurnaan antarmuka. Pada Panel Mentor, identitas peserta saat ini ditampilkan menggunakan ID peserta, misalnya `Peserta #4`. Pengembangan tampilan nama peserta menjadi catatan penyempurnaan berikutnya dan memerlukan dukungan data nama dari API.
+- Indikator kecil `Memperbarui...` belum teramati secara langsung.
+- Error selain 422 pada formulir jurnal belum diuji langsung.
+- Pemeriksaan bahwa `/jurnal/abc` tidak mengirim request API belum dikonfirmasi melalui Network.
+- Kepemilikan data akun B setelah login belum dikonfirmasi dari isi daftar.
+- Error 422 pada formulir review belum diuji langsung.
 
 ---
 
@@ -595,39 +644,219 @@ Pengujian fungsional dilakukan secara bertahap. Beberapa pengujian telah berhasi
 
 ---
 
-## Refleksi Minggu 21: Status vs FetchStatus dan Server State
+## 17. Arsitektur Data (TanStack Query)
 
-Pada minggu ini, saya mempelajari perbedaan `status` dan `fetchStatus` pada TanStack Query. `status` digunakan untuk mengetahui kondisi data, apakah masih menunggu, berhasil dimuat, atau mengalami error. Sementara itu, `fetchStatus` menunjukkan apakah aplikasi sedang mengambil data dari server atau tidak.
+Server state dikelola oleh TanStack Query, sedangkan komponen bertugas membaca dan menampilkan data. Data dari server tidak disalin ke `useState` sebagai sumber data kedua.
+
+Dengan pendekatan ini, cache menjadi tempat penyimpanan server state yang dapat digunakan kembali oleh beberapa komponen.
+
+### 17.1 Kunci Query
+
+Semua kunci query berasal dari `src/api/kunci.ts`. Kunci memuat seluruh parameter yang memengaruhi hasil query.
+
+| Kunci | Data | Dipakai di |
+|---|---|---|
+| `["jurnal","saya",{halaman}]` | Daftar jurnal milik sendiri | `/jurnal` |
+| `["jurnal","mentor",{halaman,status}]` | Daftar jurnal untuk mentor | `/mentor/jurnal` |
+| `["jurnal","detail",id]` | Satu jurnal | `/jurnal/:id` |
+| `["profil"]` | Profil pengguna | `/profil` |
+
+Kunci bersifat hierarkis:
+
+- `["jurnal"]` mencakup seluruh query jurnal.
+- `["jurnal","mentor"]` hanya mencakup query daftar jurnal mentor.
+- `["jurnal","detail",id]` mengidentifikasi detail berdasarkan ID jurnal.
+
+Opsi query dibagi melalui `queryOptions` pada `src/hooks/jurnal.ts`. Dengan begitu, hook, prefetch, dan pembaruan optimistis dapat menggunakan kunci yang sama.
+
+### 17.2 staleTime dan Alasannya
+
+Konfigurasi `staleTime` menentukan berapa lama data dianggap masih segar.
+
+| Data | staleTime | Alasan |
+|---|---|---|
+| Daftar jurnal dan detail | 30 detik (bawaan) | Data dapat berubah karena mentor melakukan review atau peserta menambahkan jurnal |
+| Profil | 5 menit | Data profil relatif jarang berubah |
+| `0` | Tidak digunakan | Data langsung stale sehingga dapat memicu permintaan berulang ketika komponen muncul |
+| `Infinity` | Tidak digunakan | Data tidak otomatis stale sehingga perubahan jurnal atau hasil review dapat terlambat terlihat |
+
+Setelah mutation berhasil, invalidasi query digunakan agar data yang berkaitan diperbarui tanpa harus menunggu `staleTime` berakhir.
+
+### 17.3 Kebijakan Retry
+
+Kebijakan retry diatur secara global melalui `src/lib/queryClient.ts`.
+
+| Jenis Error | Kebijakan |
+|---|---|
+| Error 4xx | Tidak diulang |
+| Error 5xx | Maksimal 2 kali retry |
+| Network error | Maksimal 2 kali retry |
+| Mutation | Tidak diulang otomatis |
+
+Dengan maksimal dua retry, sebuah query dapat menghasilkan maksimal tiga percobaan: satu request awal dan dua pengulangan.
+
+Alasannya:
+
+- Error 4xx biasanya menunjukkan permintaan yang tidak dapat dipenuhi, sehingga pengulangan tidak akan mengubah hasil.
+- Error 5xx dapat bersifat sementara sehingga masih layak dicoba kembali.
+- Gangguan jaringan dapat bersifat sementara sehingga dapat dicoba kembali.
+- Mutation tidak diulang otomatis karena request pertama mungkin sudah diproses server walaupun responsnya tidak diterima oleh frontend.
+
+### 17.4 Mutation dan Invalidasi
+
+Mutation digunakan untuk operasi yang mengubah data di server.
+
+| Mutation | Menginvalidasi | Alasan |
+|---|---|---|
+| `useBuatJurnal` | `["jurnal"]` dan halaman pertama jurnal sendiri disegarkan | Jurnal baru perlu muncul pada daftar peserta dan daftar mentor |
+| `useReviewJurnal` | `["jurnal","mentor"]` dan `["jurnal","detail",id]` | Daftar mentor dan detail jurnal perlu mengikuti hasil review terbaru |
+| `useReviewDetailOptimistis` | `setQueryData`, lalu `onSettled` menginvalidasi detail dan daftar mentor | Memperbarui tampilan lebih awal, melakukan rollback jika gagal, lalu menyinkronkan kembali dengan server |
+
+### 17.5 Cache dan Keamanan
+
+`queryClient.clear()` dipanggil ketika:
+
+- Pengguna login.
+- Pengguna logout.
+- Sesi pengguna berakhir.
+
+Cache disimpan berdasarkan query key, bukan otomatis dipisahkan berdasarkan pengguna.
+
+Karena itu, cache harus dibersihkan ketika pergantian akun atau sesi terjadi. Tanpa pembersihan tersebut, akun berikutnya yang menggunakan komputer yang sama berisiko melihat data dari cache akun sebelumnya.
+
+### 17.6 Alur Form dan Error
+
+Form menggunakan React Hook Form dan skema Zod yang berada di `src/schema`.
+
+Tipe data form diperoleh melalui `z.infer` agar tipe TypeScript mengikuti skema validasi.
+
+Alur penanganan error:
+
+1. Pengguna mengisi formulir.
+2. React Hook Form menjalankan validasi berdasarkan skema Zod.
+3. Jika valid, data dikirim ke backend melalui mutation.
+4. Jika server mengembalikan 422, error dipetakan ke field melalui `terapkanErrorServer`.
+5. Field yang dikenal menampilkan pesan di bawah kolom terkait.
+6. Field yang tidak dikenal dan error selain validasi field ditampilkan melalui `errors.root.server`.
+7. Isian formulir tetap dipertahankan ketika request gagal.
+
+### 17.7 Pengecualian Terdokumentasi: useEffect
+
+Penggunaan `useEffect` untuk mengambil data halaman tidak digunakan. Pengambilan data server dikelola melalui TanStack Query.
+
+Dua pengecualian yang berkaitan dengan pengelolaan data dan sesi adalah:
+
+| Tempat | Fungsi | Alasan |
+|---|---|---|
+| `HalamanJurnal` dan `HalamanMentorJurnal` | Prefetch halaman berikutnya | Menyiapkan data ke cache, bukan menyalin data query ke state |
+| `AuthProvider` | Memulihkan sesi saat aplikasi dibuka | Proses boot autentikasi yang menentukan status pengguna |
+
+Penggunaan `useEffect` lainnya tetap diperbolehkan jika memang mengelola efek samping non-fetching, misalnya:
+
+- `PencarianJurnal`: memasang dan membersihkan event listener keyboard.
+- `useLocalStorage`: menyimpan perubahan nilai ke localStorage.
+- `EfekStrictMode`: latihan untuk mengamati siklus efek React.
+
+### 17.8 Hasil Audit Arsitektur Data
+
+Pemeriksaan dilakukan melalui pengujian aplikasi dan pencarian kode.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Pagination menggunakan data sebelumnya selama berpindah halaman | Berhasil |
+| Prefetch halaman berikutnya | Berhasil |
+| Query key terpusat | Berhasil |
+| Retry 403 hanya satu request | Berhasil |
+| Retry 500 maksimal tiga request | Berhasil |
+| staleTime 30 detik | Berhasil |
+| Cache dibersihkan saat logout | Berhasil |
+| Data akun sebelumnya tidak terbawa pada query cache setelah login berikutnya | Query baru terbentuk; kepemilikan isi data masih perlu dikonfirmasi |
+| Tidak ada fetching data halaman menggunakan useEffect | Berhasil berdasarkan audit kode |
+
+---
+
+## 18. Aturan Validasi di Tiga Tempat
+
+Validasi data diterapkan pada tiga lapisan:
+
+1. DTO backend.
+2. Dokumentasi OpenAPI.
+3. Skema Zod frontend.
+
+Ketiganya harus mengikuti aturan validasi yang sama agar data yang diterima frontend, dokumentasi API, dan backend tetap konsisten.
+
+| Lapisan | Tanggung Jawab |
+|---|---|
+| DTO Backend | Memvalidasi data yang benar-benar diterima server |
+| OpenAPI | Mendokumentasikan kontrak dan aturan data API |
+| Zod Frontend | Memvalidasi input pengguna sebelum dikirim ke server |
+
+### Tabel Aturan Validasi
+
+**Bagian ini perlu dilengkapi menggunakan tabel asli dari SOAL 6 Kamis.**
+
+| Field | Aturan DTO Backend | Aturan OpenAPI | Aturan Zod Frontend |
+|---|---|---|---|
+| Lengkapi berdasarkan hasil SOAL 6 Kamis | — | — | — |
+
+Validasi frontend membantu pengguna mendapatkan umpan balik lebih awal. Namun, validasi backend tetap diperlukan karena request dapat dikirim tanpa melalui antarmuka frontend.
+
+---
+
+## 19. Jawaban dan Refleksi Minggu 21
+
+### Refleksi: Status vs FetchStatus dan Server State
+
+Pada minggu ini, saya mempelajari perbedaan `status` dan `fetchStatus` pada TanStack Query.
+
+`status` digunakan untuk mengetahui kondisi data, apakah masih menunggu, berhasil dimuat, atau mengalami error. Sementara itu, `fetchStatus` menunjukkan apakah aplikasi sedang mengambil data dari server atau tidak.
 
 Saya juga memahami bahwa keduanya bisa memiliki kondisi yang berbeda. Contohnya, ketika kembali ke tab aplikasi setelah data menjadi stale, data lama tetap ditampilkan sambil aplikasi mengambil data terbaru di latar belakang. Dengan begitu, pengguna tidak perlu melihat halaman memuat ulang seluruhnya.
 
-Selain itu, saya belajar bahwa menyimpan salinan data dari server ke `useState` dapat menimbulkan dua sumber data yang berbeda. Salinan tersebut bisa tidak sesuai dengan data terbaru dan harus diperbarui secara manual. Dengan TanStack Query, pengelolaan server state menjadi lebih teratur karena data disimpan dalam cache dan dapat digunakan oleh beberapa komponen tanpa harus melakukan permintaan API berulang kali.
+Selain itu, saya belajar bahwa menyimpan salinan data dari server ke `useState` dapat menimbulkan dua sumber data yang berbeda. Salinan tersebut bisa tidak sesuai dengan data terbaru dan harus diperbarui secara manual.
 
-## Refleksi Minggu 21: Query vs Mutation
+Dengan TanStack Query, pengelolaan server state menjadi lebih teratur karena data disimpan dalam cache dan dapat digunakan oleh beberapa komponen tanpa harus melakukan permintaan API berulang kali.
 
-Query membaca data: berjalan otomatis, hasilnya di-cache, dan boleh diulang kapan saja. Mutation mengubah data:
-hanya berjalan saat dipanggil, tidak di-cache, dan tidak diulang otomatis. Menambah jurnal tidak boleh diulang
-diam-diam karena permintaan pertama bisa saja sudah diproses server sementara jawabannya hilang di jaringan,
-sehingga pengulangan menghasilkan dua jurnal. Mengambil daftar boleh diulang karena hasilnya tidak mengubah
-apa pun. Pembaruan optimistis berbahaya untuk aksi yang sering ditolak server atau berakibat serius
-(validasi rumit, pembayaran): pengguna melihat keberhasilan palsu lalu tiba-tiba rollback. Ia cocok hanya untuk
-aksi yang hampir selalu berhasil dan sepele dibatalkan, dan wajib punya rollback serta sinkronisasi akhir
-dengan server (onSettled).
+### Refleksi: Query vs Mutation
 
-## Refleksi Minggu 21: Validasi Klien vs Server
+Query digunakan untuk membaca data. Query dapat berjalan otomatis, hasilnya disimpan di cache, dan dapat diulang ketika diperlukan.
 
-Validasi di klien hanya kenyamanan: ia menghemat satu permintaan untuk kesalahan sederhana dan memberi tahu
-pengguna lebih cepat, tetapi pengguna bisa melewati form (curl, DevTools) dan aturan klien dan server bisa
-menyimpang. Server tetap penentu akhir. Contoh aturan yang hanya server yang bisa memeriksa: email sudah
-terdaftar, atau hak akses pengguna (403). Di aplikasi saya, link commit `http://localhost:3000/x` lolos skema
-Zod tetapi ditolak server (kalau terbukti di SOAL 3); respons 422 itu dipetakan ke kolom linkCommit lewat
-terapkanErrorServer, sedangkan error yang tidak punya kolom (mis. lampiran) dan kegagalan jaringan tampil
-sebagai pesan umum di atas form dengan kode laporan, dan isian pengguna tidak dihapus.
+Mutation digunakan untuk mengubah data. Mutation hanya berjalan ketika dipanggil, tidak menyimpan hasil sebagai query cache, dan tidak diulang otomatis.
 
-## Penutup
+Menambah jurnal tidak boleh diulang secara diam-diam karena permintaan pertama bisa saja sudah diproses server sementara jawabannya hilang di jaringan. Jika request diulang, pengguna berisiko membuat dua jurnal.
 
-Pada akhir Minggu 20, aplikasi Jurnal Magang telah dikembangkan dengan integrasi REST API, autentikasi menggunakan access token dan refresh token, pemulihan sesi, pembatasan hak akses berdasarkan role, pengelolaan jurnal, serta panel mentor untuk melakukan review.
+Sebaliknya, mengambil daftar jurnal boleh diulang karena operasi tersebut hanya membaca data dan tidak mengubah apa pun di server.
 
-Pemeriksaan TypeScript telah berhasil tanpa error. Pengujian fungsional masih perlu dilanjutkan untuk memastikan seluruh skenario berjalan sesuai ketentuan.
+Saya juga mempelajari bahwa pembaruan optimistis memiliki risiko. Pengguna dapat melihat perubahan seolah-olah berhasil, padahal server belum memberikan konfirmasi. Jika server menolak permintaan, data harus dikembalikan melalui rollback.
 
-Penyempurnaan berikutnya difokuskan pada penyelesaian pengujian akhir, perbaikan tampilan halaman Profil dan Panel Mentor, serta peningkatan informasi identitas peserta pada daftar jurnal.
+Karena itu, pembaruan optimistis perlu memiliki mekanisme rollback dan sinkronisasi akhir dengan server melalui `onSettled`.
+
+### Refleksi Senin–Kamis
+
+**Bagian ini perlu dilengkapi dengan gabungan refleksi Senin, Selasa, Rabu, dan Kamis dari materi Minggu 21.**
+
+### Jawaban Soal Minggu 21
+
+Jawaban soal dan catatan pembelajaran lainnya dapat dilengkapi pada bagian ini atau dipindahkan ke:
+
+```text
+docs/catatan-belajar.md
+```
+
+Jika dipindahkan, tambahkan tautan menuju dokumen tersebut di bagian ini.
+
+---
+
+## 20. Penutup
+
+Pada akhir pengembangan hingga Minggu 21, aplikasi Jurnal Magang telah menggunakan integrasi REST API, autentikasi access token dan refresh token, pemulihan sesi, pembatasan hak akses berdasarkan role, pengelolaan jurnal peserta, panel mentor, serta pengelolaan server state menggunakan TanStack Query.
+
+Pengembangan Minggu 21 berfokus pada pengelolaan query dan mutation, penggunaan query key terpusat, prefetch halaman berikutnya, invalidasi cache, retry, staleTime, serta penanganan kondisi loading, error, dan data sebelumnya.
+
+Pengujian yang telah dilakukan menunjukkan bahwa pagination, prefetch, invalidasi data setelah mutation, pembersihan cache, retry error, dan pemulihan data stale berjalan sesuai hasil yang diharapkan.
+
+Pemeriksaan kode juga menunjukkan bahwa query key menggunakan konfigurasi terpusat dan tidak ada fetching data halaman yang dilakukan melalui useEffect.
+
+Beberapa subtes masih memerlukan konfirmasi, terutama pengujian error formulir selain 422, error 422 pada review, serta beberapa pemeriksaan tambahan pada cache dan Network.
+
+Penyempurnaan berikutnya difokuskan pada penyelesaian pengujian yang belum dikonfirmasi, penyempurnaan tampilan halaman Profil dan Panel Mentor, serta peningkatan informasi identitas peserta pada daftar jurnal.

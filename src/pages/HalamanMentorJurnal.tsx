@@ -1,29 +1,48 @@
 
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import BarisJurnalMentor from "../components/jurnal/BarisJurnalMentor";
 import FilterStatusJurnal from "../components/jurnal/FilterStatusJurnal";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
 import Kartu from "../components/ui/Kartu";
-import { useJurnalMentor } from "../hooks/jurnal";
-import { adalahFilterStatus } from "../utils/guard";
-import { bacaHalaman } from "../utils/parameter";
-import type { FilterStatus } from "../types/jurnal";
+import {
+  jurnalMentorOptions,
+  useJurnalMentor,
+} from "../hooks/jurnal";
+import {
+  bacaFilterStatus,
+  bacaHalaman,
+} from "../utils/parameter";
+import type { FilterStatus } from "../utils/parameter";
 
 export default function HalamanMentorJurnal() {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
 
+  // URL adalah input dari luar: keduanya divalidasi.
   const halaman = bacaHalaman(params.get("halaman"));
-  const statusParam = params.get("status");
-
-  const filter: FilterStatus =
-    statusParam !== null && adalahFilterStatus(statusParam)
-      ? statusParam
-      : "semua";
+  const filter = bacaFilterStatus(params.get("status"));
 
   const query = useJurnalMentor({
     halaman,
     status: filter,
   });
+
+  // Prefetch halaman berikutnya dengan filter yang sama.
+  const adaBerikutnya =
+    !query.isPlaceholderData && query.data?.meta.hasNext === true;
+
+  useEffect(() => {
+    if (adaBerikutnya) {
+      void queryClient.prefetchQuery(
+        jurnalMentorOptions({
+          halaman: halaman + 1,
+          status: filter,
+        })
+      );
+    }
+  }, [adaBerikutnya, halaman, filter, queryClient]);
 
   function gantiHalaman(tujuan: number) {
     const baru = new URLSearchParams(params);
@@ -46,7 +65,10 @@ export default function HalamanMentorJurnal() {
       <h1>Panel Mentor</h1>
 
       <Kartu judul="Filter">
-        <FilterStatusJurnal nilai={filter} onUbah={ubahFilter} />
+        <FilterStatusJurnal
+          nilai={filter}
+          onUbah={ubahFilter}
+        />
       </Kartu>
 
       <Kartu judul="Semua jurnal">
@@ -60,12 +82,14 @@ export default function HalamanMentorJurnal() {
           }
           tampilkan={(daftar) =>
             daftar.map((j) => (
-              <BarisJurnalMentor key={j.id} jurnal={j} />
+              <BarisJurnalMentor
+                key={j.id}
+                jurnal={j}
+              />
             ))
           }
         />
       </Kartu>
-
     </>
   );
 }

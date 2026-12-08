@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { keApiError } from "../../api/errors";
 import type { Jurnal } from "../../api/types";
-import { useReviewJurnal } from "../../hooks/jurnal";
+import { useReviewDetailOptimistis } from "../../hooks/jurnal";
 import { keBodyReview, skemaFormReview } from "../../schema/review";
 import type { NilaiFormReview } from "../../schema/review";
 import { terapkanErrorServer } from "../../utils/errorForm";
@@ -24,8 +24,7 @@ export default function FormReview({
   onSelesai,
   onBatal,
 }: FormReviewProps) {
-  const review = useReviewJurnal();
-
+ const review = useReviewDetailOptimistis(jurnal.id);
   const {
     register,
     handleSubmit,
@@ -51,11 +50,7 @@ export default function FormReview({
     if (review.isPending) return;
 
     try {
-      await review.mutateAsync({
-        id: jurnal.id,
-        review: keBodyReview(nilai),
-      });
-
+      await review.mutateAsync(keBodyReview(nilai));
       onSelesai();
     } catch (err) {
       terapkanErrorServer(keApiError(err), setError, KOLOM);

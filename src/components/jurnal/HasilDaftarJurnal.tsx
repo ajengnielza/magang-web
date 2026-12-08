@@ -26,7 +26,13 @@ export default function HasilDaftarJurnal({
 }: HasilDaftarJurnalProps) {
   switch (query.status) {
     case "pending":
-      return <p role="status">Memuat jurnal...</p>;
+      return (
+        <p role="status">
+          {query.fetchStatus === "paused"
+            ? "Menunggu koneksi..."
+            : "Memuat jurnal..."}
+        </p>
+      );
 
     case "error": {
       const laporan = kodeLaporan(query.error);
@@ -73,6 +79,12 @@ export default function HasilDaftarJurnal({
         <>
           {query.isFetching && (
             <p role="status">Memperbarui...</p>
+          )}
+
+          {query.fetchStatus === "paused" && (
+            <p role="status">
+              Menunggu koneksi, menampilkan data terakhir.
+            </p>
           )}
 
           {tampilkan ? (

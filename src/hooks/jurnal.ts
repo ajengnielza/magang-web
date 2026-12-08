@@ -69,6 +69,7 @@ export function useJurnal(id: number | null) {
 }
 
 // 7. Mutation tambah jurnal
+
 export function useBuatJurnal() {
   const queryClient = useQueryClient();
 
@@ -76,12 +77,20 @@ export function useBuatJurnal() {
     mutationFn: (data: JurnalBaru) => buatJurnal(data),
 
     onSuccess: async () => {
+      // Tandai semua query jurnal sebagai basi dan ambil ulang yang sedang aktif.
       await queryClient.invalidateQueries({
         queryKey: kunciJurnal.semua,
+      });
+
+      // Perbarui halaman pertama jurnal milik pengguna jika belum diperbarui.
+      await queryClient.refetchQueries({
+        queryKey: kunciJurnal.saya(1),
+        stale: true,
       });
     },
   });
 }
+
 
 export function useReviewJurnal() {
   const queryClient = useQueryClient();

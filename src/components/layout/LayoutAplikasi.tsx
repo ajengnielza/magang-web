@@ -3,7 +3,6 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../../auth/useAuth";
 import { cx } from "../../utils/cx";
 import Button from "../ui/Button";
-import LencanaJumlahJurnal from "../jurnal/LencanaJumlahJurnal";
 import styles from "./LayoutAplikasi.module.css";
 
 function kelasTautan({ isActive }: { isActive: boolean }): string {
@@ -28,7 +27,6 @@ export default function LayoutAplikasi() {
               <NavLink to="/jurnal" className={kelasTautan}>
                 Jurnal
               </NavLink>
-              <LencanaJumlahJurnal />
             </div>
 
             <NavLink to="/profil" className={kelasTautan}>

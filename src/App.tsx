@@ -11,6 +11,7 @@ import HalamanMentorJurnal from "./pages/HalamanMentorJurnal";
 import HalamanProfil from "./pages/HalamanProfil";
 import RutePrivat from "./routes/RutePrivat";
 import RuteRole from "./routes/RuteRole";
+import HalamanJurnalBaru from "./pages/HalamanJurnalBaru";
 
 export default function App() {
   return (
@@ -27,6 +28,9 @@ export default function App() {
             path="jurnal/:id/lampiran/:nomor"
             element={<HalamanLampiran />}
           />
+          <Route path="jurnal" element={<HalamanJurnal />} />
+          <Route path="jurnal/baru" element={<HalamanJurnalBaru />} />
+          <Route path="jurnal/:id" element={<HalamanDetailJurnal />} />
           <Route path="profil" element={<HalamanProfil />} />
 
           <Route element={<RuteRole peran={["mentor"]} />}>

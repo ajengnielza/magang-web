@@ -1,10 +1,10 @@
+
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { hapusJurnal } from "../api/jurnal";
 import { kunciJurnal } from "../api/kunci";
-import FormJurnal from "../components/jurnal/FormJurnal";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
 import Kartu from "../components/ui/Kartu";
 import {
@@ -20,13 +20,15 @@ export default function HalamanJurnal() {
   const halaman = bacaHalaman(params.get("halaman"));
   const query = useJurnalSaya(halaman);
 
-  // Prefetch halaman berikutnya
+  // Prefetch halaman berikutnya setelah halaman ini selesai dimuat.
   const adaBerikutnya =
     !query.isPlaceholderData && query.data?.meta.hasNext === true;
 
   useEffect(() => {
     if (adaBerikutnya) {
-      void queryClient.prefetchQuery(jurnalSayaOptions(halaman + 1));
+      void queryClient.prefetchQuery(
+        jurnalSayaOptions(halaman + 1)
+      );
     }
   }, [adaBerikutnya, halaman, queryClient]);
 
@@ -34,7 +36,7 @@ export default function HalamanJurnal() {
     setParams({ halaman: String(tujuan) });
   }
 
-  // Menghapus jurnal dan memperbarui cache
+  // Menghapus jurnal dan memperbarui cache.
   async function hapus(id: number) {
     await hapusJurnal(id);
 
@@ -45,15 +47,13 @@ export default function HalamanJurnal() {
 
   return (
     <>
-      <Kartu judul="Tambah jurnal">
-        <FormJurnal
-          onBerhasil={() =>
-            setParams({ halaman: "1" }, { replace: true })
-          }
-        />
-      </Kartu>
+      <h1>Jurnal saya</h1>
 
-      <Kartu judul="Jurnal saya">
+      <p>
+        <Link to="/jurnal/baru">Tulis jurnal baru</Link>
+      </p>
+
+      <Kartu judul="Daftar jurnal">
         <HasilDaftarJurnal
           query={query}
           onGantiHalaman={gantiHalaman}
