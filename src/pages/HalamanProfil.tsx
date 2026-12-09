@@ -7,17 +7,17 @@ export default function HalamanProfil() {
 
   if (query.status === "pending") {
     return (
-      <main className={styles.halaman}>
+      <div className={styles.halaman}>
         <p role="status" className={styles.status}>
           Memuat profil...
         </p>
-      </main>
+      </div>
     );
   }
 
   if (query.status === "error") {
     return (
-      <main className={styles.halaman}>
+      <div className={styles.halaman}>
         <section className={styles.kartuError}>
           <h1>Profil</h1>
           <p role="alert">{query.error.message}</p>
@@ -25,14 +25,14 @@ export default function HalamanProfil() {
             Coba lagi
           </button>
         </section>
-      </main>
+      </div>
     );
   }
 
   const profil = query.data;
 
   return (
-    <main className={styles.halaman}>
+    <div className={styles.halaman}>
       <section className={styles.hero}>
         <span className={styles.label}>AKUN SAYA</span>
         <h1>Profil Saya</h1>
@@ -64,6 +64,6 @@ export default function HalamanProfil() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

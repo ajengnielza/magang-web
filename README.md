@@ -831,21 +831,11 @@ Saya juga mempelajari bahwa pembaruan optimistis memiliki risiko. Pengguna dapat
 
 Karena itu, pembaruan optimistis perlu memiliki mekanisme rollback dan sinkronisasi akhir dengan server melalui `onSettled`.
 
-### Refleksi Senin–Kamis
+## Aturan Layout
 
-**Bagian ini perlu dilengkapi dengan gabungan refleksi Senin, Selasa, Rabu, dan Kamis dari materi Minggu 21.**
-
-### Jawaban Soal Minggu 21
-
-Jawaban soal dan catatan pembelajaran lainnya dapat dilengkapi pada bagian ini atau dipindahkan ke:
-
-```text
-docs/catatan-belajar.md
-```
-
-Jika dipindahkan, tambahkan tautan menuju dokumen tersebut di bagian ini.
-
----
+1. **Lebar konten maksimum `max-w-5xl`** dengan `px-4` dan `mx-auto`, ditetapkan satu kali di `AppShell`. Halaman di dalamnya tidak mengatur lebar konten utama sendiri.
+2. **Jarak antar elemen menggunakan skala Tailwind**, seperti `gap-4`, `gap-6`, atau `space-y-4`, bukan nilai piksel bebas.
+3. **Menggunakan pendekatan mobile-first**: kelas tanpa awalan digunakan untuk tampilan ponsel, sedangkan awalan seperti `md:` digunakan untuk menyesuaikan tampilan layar yang lebih lebar.
 
 ## 20. Penutup
 

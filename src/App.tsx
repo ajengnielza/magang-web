@@ -1,6 +1,6 @@
 
 import { Navigate, Route, Routes } from "react-router";
-import LayoutAplikasi from "./components/layout/LayoutAplikasi";
+import AppShell from "./components/layout/AppShell";
 import Halaman403 from "./pages/Halaman403";
 import Halaman404 from "./pages/Halaman404";
 import HalamanDetailJurnal from "./pages/HalamanDetailJurnal";
@@ -29,7 +29,7 @@ export default function App() {
 
       {/* Halaman privat */}
       <Route element={<RutePrivat />}>
-        <Route element={<LayoutAplikasi />}>
+        <Route element={<AppShell />}>
           <Route index element={<Navigate to="/jurnal" replace />} />
 
           <Route path="jurnal" element={<HalamanJurnal />} />
