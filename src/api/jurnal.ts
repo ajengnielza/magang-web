@@ -16,25 +16,31 @@ export interface HasilJurnal {
   meta: PaginationMeta;
 }
 
+// Filter dengan nama dan nilai yang diterima API
+export interface FilterJurnalApi {
+  page?: number;
+  limit?: number;
+  sortBy?: "createdAt" | "statusReview";
+  order?: "ASC" | "DESC";
+  statusReview?: StatusReview;
+  from?: string;
+  to?: string;
+}
+
 interface OpsiDaftar {
   halaman?: number;
   batas?: number;
   signal?: AbortSignal;
 }
 
-interface OpsiDaftarMentor extends OpsiDaftar {
-  status?: StatusReview;
-}
-
-// Mengambil semua jurnal khusus mentor dengan pagination dan filter status
-export async function ambilSemuaJurnal({
-  halaman,
-  batas = 5,
-  status,
-  signal,
-}: OpsiDaftarMentor = {}): Promise<HasilJurnal> {
+// Khusus mentor: mengambil semua jurnal dengan pagination,
+// urutan, dan filter.
+export async function ambilSemuaJurnal(
+  filter: FilterJurnalApi = {},
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<HasilJurnal> {
   const body = await request<JurnalListResponse>("GET", "/jurnal", {
-    query: { page: halaman, limit: batas, statusReview: status },
+    query: { ...filter },
     signal,
   });
 
@@ -61,29 +67,6 @@ export async function ambilJurnalSaya({
   };
 }
 
-// Membuat jurnal baru
-export async function buatJurnal(data: JurnalBaru) {
-  const body = await request<JurnalResponse>("POST", "/jurnal", {
-    body: data,
-  });
-
-  return body.data;
-}
-
-// Mengirim hasil review jurnal oleh mentor
-export async function reviewJurnal(id: number, data: ReviewJurnalRequest) {
-  const body = await request<JurnalResponse>("PATCH", `/jurnal/${id}/review`, {
-    body: data,
-  });
-
-  return body.data;
-}
-
-// Menghapus jurnal
-export async function hapusJurnal(id: number) {
-  await request<void>("DELETE", `/jurnal/${id}`);
-}
-
 // Mengambil satu jurnal berdasarkan ID
 export async function ambilJurnal(
   id: number,
@@ -94,4 +77,32 @@ export async function ambilJurnal(
   });
 
   return body.data;
+}
+
+// Membuat jurnal baru
+export async function buatJurnal(data: JurnalBaru) {
+  const body = await request<JurnalResponse>("POST", "/jurnal", {
+    body: data,
+  });
+
+  return body.data;
+}
+
+// Mengirim hasil review jurnal oleh mentor
+export async function reviewJurnal(
+  id: number,
+  data: ReviewJurnalRequest,
+) {
+  const body = await request<JurnalResponse>(
+    "PATCH",
+    `/jurnal/${id}/review`,
+    { body: data },
+  );
+
+  return body.data;
+}
+
+// Menghapus jurnal
+export async function hapusJurnal(id: number) {
+  await request<void>("DELETE", `/jurnal/${id}`);
 }

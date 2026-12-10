@@ -156,7 +156,14 @@ export default function UjiKlien() {
           size="sm"
           variant="secondary"
           onClick={() =>
-            jalankan("Semua jurnal", () => ambilSemuaJurnal())
+            jalankan("Semua jurnal", () =>
+              ambilSemuaJurnal({
+                page: 1,
+                limit: 10,
+                sortBy: "createdAt",
+                order: "DESC",
+              })
+            )
           }
         >
           Semua jurnal (mentor)

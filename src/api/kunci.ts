@@ -1,5 +1,5 @@
 
-import type { FilterStatus } from "../utils/parameter";
+import type { FilterJurnalApi } from "./jurnal";
 
 // Kumpulan kunci untuk semua data jurnal
 export const kunciJurnal = {
@@ -14,7 +14,8 @@ export const kunciJurnal = {
   // Kunci awalan untuk semua daftar jurnal mentor
   mentorSemua: ["jurnal", "mentor"] as const,
 
-  mentor: (filter: { halaman: number; status: FilterStatus }) =>
+  // Seluruh filter dimasukkan ke query key
+  mentor: (filter: FilterJurnalApi) =>
     ["jurnal", "mentor", filter] as const,
 
   detail: (id: number | null) =>

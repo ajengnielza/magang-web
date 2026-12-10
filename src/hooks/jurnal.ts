@@ -1,22 +1,28 @@
 
 import {
-  keepPreviousData, queryOptions, skipToken, useMutation, useQuery, useQueryClient,
+  keepPreviousData,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 
 import {
-  ambilJurnal, ambilJurnalSaya, ambilSemuaJurnal, buatJurnal,
+  ambilJurnal,
+  ambilJurnalSaya,
+  ambilSemuaJurnal,
+  buatJurnal,
+  reviewJurnal,
 } from "../api/jurnal";
-import { kunciJurnal } from "../api/kunci";
-import type { JurnalBaru } from "../api/types";
-import type { FilterStatus } from "../utils/parameter";
-import { reviewJurnal } from "../api/jurnal";
-import type { ReviewJurnalRequest } from "../api/types";
 
-// Filter yang digunakan untuk mengambil jurnal mentor
-interface FilterMentor {
-  halaman: number;
-  status: FilterStatus;
-}
+import type { FilterJurnalApi } from "../api/jurnal";
+import { kunciJurnal } from "../api/kunci";
+
+import type {
+  JurnalBaru,
+  ReviewJurnalRequest,
+} from "../api/types";
 
 // 1. Opsi query jurnal milik pengguna
 export const jurnalSayaOptions = (halaman: number) =>
@@ -26,15 +32,14 @@ export const jurnalSayaOptions = (halaman: number) =>
   });
 
 // 2. Opsi query jurnal mentor
-export const jurnalMentorOptions = (filter: FilterMentor) =>
+export const jurnalMentorOptions = (filter: FilterJurnalApi) =>
   queryOptions({
+    // Semua parameter filter masuk ke query key
     queryKey: kunciJurnal.mentor(filter),
+
+    // Mengambil jurnal sesuai filter URL
     queryFn: ({ signal }) =>
-      ambilSemuaJurnal({
-        halaman: filter.halaman,
-        status: filter.status === "semua" ? undefined : filter.status,
-        signal,
-      }),
+      ambilSemuaJurnal(filter, { signal }),
   });
 
 // 3. Opsi query detail jurnal
@@ -56,7 +61,7 @@ export function useJurnalSaya(halaman: number) {
 }
 
 // 5. Hook jurnal mentor
-export function useJurnalMentor(filter: FilterMentor) {
+export function useJurnalMentor(filter: FilterJurnalApi) {
   return useQuery({
     ...jurnalMentorOptions(filter),
     placeholderData: keepPreviousData,
@@ -69,7 +74,6 @@ export function useJurnal(id: number | null) {
 }
 
 // 7. Mutation tambah jurnal
-
 export function useBuatJurnal() {
   const queryClient = useQueryClient();
 
@@ -77,12 +81,12 @@ export function useBuatJurnal() {
     mutationFn: (data: JurnalBaru) => buatJurnal(data),
 
     onSuccess: async () => {
-      // Tandai semua query jurnal sebagai basi dan ambil ulang yang sedang aktif.
+      // Tandai semua query jurnal sebagai basi
       await queryClient.invalidateQueries({
         queryKey: kunciJurnal.semua,
       });
 
-      // Perbarui halaman pertama jurnal milik pengguna jika belum diperbarui.
+      // Perbarui halaman pertama jurnal milik pengguna
       await queryClient.refetchQueries({
         queryKey: kunciJurnal.saya(1),
         stale: true,
@@ -91,7 +95,7 @@ export function useBuatJurnal() {
   });
 }
 
-
+// 8. Mutation review jurnal
 export function useReviewJurnal() {
   const queryClient = useQueryClient();
 
@@ -117,8 +121,7 @@ export function useReviewJurnal() {
   });
 }
 
-
-// SOAL 7: Review detail dengan pembaruan optimistis
+// 9. Review detail dengan pembaruan optimistis
 export function useReviewDetailOptimistis(id: number) {
   const queryClient = useQueryClient();
   const opsi = jurnalDetailOptions(id);
@@ -147,7 +150,7 @@ export function useReviewDetailOptimistis(id: number) {
                   ? null
                   : review.catatan,
             }
-          : lama
+          : lama,
       );
 
       return { sebelumnya };
@@ -158,7 +161,7 @@ export function useReviewDetailOptimistis(id: number) {
       if (konteks) {
         queryClient.setQueryData(
           opsi.queryKey,
-          konteks.sebelumnya
+          konteks.sebelumnya,
         );
       }
     },

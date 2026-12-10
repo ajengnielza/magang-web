@@ -1,63 +1,64 @@
-
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import BarisJurnalMentor from "../components/jurnal/BarisJurnalMentor";
-import FilterStatusJurnal from "../components/jurnal/FilterStatusJurnal";
+import FilterJurnalMentor from "../components/jurnal/FilterJurnalMentor";
 import HasilDaftarJurnal from "../components/jurnal/HasilDaftarJurnal";
+import TabelJurnalMentor from "../components/jurnal/TabelJurnalMentor";
 import Kartu from "../components/ui/Kartu";
-import {
-  jurnalMentorOptions,
-  useJurnalMentor,
-} from "../hooks/jurnal";
-import {
-  bacaFilterStatus,
-  bacaHalaman,
-} from "../utils/parameter";
+import { jurnalMentorOptions, useJurnalMentor } from "../hooks/jurnal";
 import type { FilterStatus } from "../utils/parameter";
+import { bacaParamJurnal, keFilterApi, ubahParam } from "../utils/paramJurnal";
+import type { Arah, SortJurnal } from "../utils/paramJurnal";
 
 export default function HalamanMentorJurnal() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
 
-  // URL adalah input dari luar: keduanya divalidasi.
-  const halaman = bacaHalaman(params.get("halaman"));
-  const filter = bacaFilterStatus(params.get("status"));
+  // URL adalah input dari luar: dibaca lewat whitelist. useMemo menjaga identitas agar efek tidak berulang
+  const p = useMemo(() => bacaParamJurnal(params), [params]);
+  const filterApi = useMemo(() => keFilterApi(p), [p]);
 
-  const query = useJurnalMentor({
-    halaman,
-    status: filter,
-  });
+  const query = useJurnalMentor(filterApi); // kunci query memuat SEMUA parameter
 
-  // Prefetch halaman berikutnya dengan filter yang sama.
-  const adaBerikutnya =
-    !query.isPlaceholderData && query.data?.meta.hasNext === true;
-
+  // Prefetch halaman berikutnya DENGAN filter dan urutan yang sama
+  const adaBerikutnya = !query.isPlaceholderData && query.data?.meta.hasNext === true;
   useEffect(() => {
     if (adaBerikutnya) {
-      void queryClient.prefetchQuery(
-        jurnalMentorOptions({
-          halaman: halaman + 1,
-          status: filter,
-        })
-      );
+      void queryClient.prefetchQuery(jurnalMentorOptions({ ...filterApi, page: p.halaman + 1 }));
     }
-  }, [adaBerikutnya, halaman, filter, queryClient]);
+  }, [adaBerikutnya, filterApi, p.halaman, queryClient]);
+
+  const adaFilter = p.status !== undefined || p.dari !== undefined || p.sampai !== undefined;
 
   function gantiHalaman(tujuan: number) {
-    const baru = new URLSearchParams(params);
-    baru.set("halaman", String(tujuan));
-    setParams(baru);
+    setParams((lama) => ubahParam(lama, { halaman: String(tujuan) })); // push: Back kembali ke halaman sebelumnya
   }
 
-  function ubahFilter(nilai: FilterStatus) {
-    const baru = new URLSearchParams();
+  function urutKe(kolom: SortJurnal) {
+    // Klik kolom yang sedang aktif membalik arah; kolom lain mulai dari terbaru
+    const arahBaru: Arah = p.urut === kolom ? (p.arah === "asc" ? "desc" : "asc") : "desc";
+    setParams((lama) => ubahParam(lama, { urut: kolom, arah: arahBaru }, { resetHalaman: true }));
+  }
 
-    if (nilai !== "semua") {
-      baru.set("status", nilai);
-    }
+  function ubahStatus(nilai: FilterStatus) {
+    setParams((lama) =>
+      ubahParam(lama, { status: nilai === "semua" ? undefined : nilai }, { resetHalaman: true }),
+    );
+  }
 
-    setParams(baru);
+  // replace: kontrol tanggal berubah berulang saat diisi, jangan memenuhi riwayat
+  function ubahDari(nilai: string) {
+    setParams((lama) => ubahParam(lama, { dari: nilai }, { resetHalaman: true }), { replace: true });
+  }
+
+  function ubahSampai(nilai: string) {
+    setParams((lama) => ubahParam(lama, { sampai: nilai }, { resetHalaman: true }), { replace: true });
+  }
+
+  function resetFilter() {
+    setParams((lama) =>
+      ubahParam(lama, { status: undefined, dari: undefined, sampai: undefined }, { resetHalaman: true }),
+    );
   }
 
   return (
@@ -65,9 +66,15 @@ export default function HalamanMentorJurnal() {
       <h1>Panel Mentor</h1>
 
       <Kartu judul="Filter">
-        <FilterStatusJurnal
-          nilai={filter}
-          onUbah={ubahFilter}
+        <FilterJurnalMentor
+          status={p.status ?? "semua"}
+          dari={p.dari}
+          sampai={p.sampai}
+          adaFilter={adaFilter}
+          onStatus={ubahStatus}
+          onDari={ubahDari}
+          onSampai={ubahSampai}
+          onReset={resetFilter}
         />
       </Kartu>
 
@@ -75,19 +82,10 @@ export default function HalamanMentorJurnal() {
         <HasilDaftarJurnal
           query={query}
           onGantiHalaman={gantiHalaman}
-          pesanKosong={
-            filter === "semua"
-              ? "Belum ada jurnal."
-              : "Tidak ada jurnal dengan status ini."
-          }
-          tampilkan={(daftar) =>
-            daftar.map((j) => (
-              <BarisJurnalMentor
-                key={j.id}
-                jurnal={j}
-              />
-            ))
-          }
+          pesanKosong={adaFilter ? "Tidak ada jurnal yang cocok dengan filter." : "Belum ada jurnal."}
+          tampilkan={(daftar) => (
+            <TabelJurnalMentor daftar={daftar} urut={p.urut} arah={p.arah} onUrut={urutKe} />
+          )}
         />
       </Kartu>
     </>
