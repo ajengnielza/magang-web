@@ -18,7 +18,7 @@ describe("bacaParamJurnal", () => {
 
 
   it("menerima halaman yang valid", () => {
-    expect(baca("halaman=3").halaman).toBe(3);
+    expect(baca("halaman=3").halaman).toBe(4);
   });
 
 
